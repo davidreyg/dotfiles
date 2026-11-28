@@ -58,6 +58,8 @@ Guía detallada: [docs/secretos-y-ssh.md](docs/secretos-y-ssh.md).
 - **Albert** como lanzador (solo escritorio Linux).
 - **Remmina** como cliente de escritorio remoto desde Flathub (solo escritorio Ubuntu/Mint y
   derivadas).
+- **NormCap** para capturar texto de pantalla con OCR desde Flathub (solo escritorio Ubuntu/Mint y
+  derivadas).
 - **Fix de teclado Apple**: `fnmode=2` para que F1-F12 funcionen sin Fn.
 
 ## Documentación

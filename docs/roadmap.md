@@ -11,6 +11,10 @@ que se pueda retomar sin contexto.
 
 ## Instalación de aplicaciones
 
+- [x] **NormCap**
+  - Implementación: instalación por usuario desde Flathub en Linux Ubuntu-like con escritorio.
+  - Verificación: `flatpak info --user com.github.dynobo.normcap`.
+
 - [ ] **Brave Browser**
   - Motivación: navegador principal en una máquina nueva.
   - Implementación: repositorio APT oficial con clave firmada, o snap. Añadir al script de paquetes

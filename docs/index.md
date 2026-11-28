@@ -40,6 +40,7 @@ La documentación es **modular**: cada funcionalidad tiene su propia página en
 | [Teclado Apple / Fn](features/teclado-apple.md) | Estable | `fnmode=2` para que F1-F12 funcionen sin Fn. |
 | [Docker Engine + Compose](features/docker.md) | Estable | `docker-ce` + plugin Compose desde el repositorio oficial. |
 | [Remmina](features/remmina.md) | Estable | Cliente de escritorio remoto instalado por usuario desde Flathub. |
+| [NormCap](features/normcap.md) | Estable | Captura texto de la pantalla con OCR, instalado por usuario desde Flathub. |
 
 ## Cómo se publica
 

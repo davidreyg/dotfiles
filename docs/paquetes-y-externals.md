@@ -103,6 +103,17 @@ ese mismo ámbito.
 
 Detalle completo en [Remmina](features/remmina.md).
 
+### NormCap — `run_onchange_before_18_install_normcap.sh.tmpl`
+
+Instala NormCap desde Flathub con Flatpak en escritorios Ubuntu-like. Reutiliza el paquete Flatpak
+del script base y configura el remoto Flathub del usuario.
+
+- Solo Linux Ubuntu-like, no headless y no efímero.
+- No instala Flatpak en servidores ni entornos efímeros.
+- Si Flatpak no está disponible al ejecutar el script, falla con un mensaje explícito.
+
+Detalle completo en [NormCap](features/normcap.md).
+
 ### Starship — `run_after_20_install_starship.sh`
 
 Se ejecuta en **cada** apply, pero es idempotente: solo descarga si falta `~/.local/bin/starship`.
