@@ -74,7 +74,7 @@ chezmoi init
   └── guarda [data] en ~/.config/chezmoi/chezmoi.toml
 
 chezmoi apply
-  ├── run_before_*          (10 paquetes, 12 Docker, 14 QEMU/KVM, 15 Albert, 16 teclado, 19 Plank Reloaded)
+  ├── run_before_*          (10 paquetes, 12 Docker, 14 QEMU/KVM, 15 Albert, 16 teclado, 19 Plank Reloaded, 20 VS Code)
   ├── renderiza archivos gestionados
   └── run_after_*           (20 Starship, 30 mise, 40 Tela Circle, 50 Agata GTK, 60 Claude Cursors, 70 Transparent panels, 80 Plank Reloaded, 90 chsh)
 ```

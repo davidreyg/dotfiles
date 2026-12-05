@@ -47,6 +47,7 @@ La documentación es **modular**: cada funcionalidad tiene su propia página en
 | [Transparent panels](features/cinnamon-transparent-panels.md) | Estable | Extensión de Cinnamon que hace transparentes los paneles sin ventanas maximizadas. |
 | [QEMU/KVM](features/qemu-kvm.md) | Estable | Virtualización x86_64 con QEMU, libvirt y Virtual Machine Manager. |
 | [Plank Reloaded](features/plank-reloaded.md) | Estable | Dock para Cinnamon; mueve los paneles inferiores arriba y configura Ctrl+Alt+W para cerrar ventanas. |
+| [Visual Studio Code](features/vscode.md) | Estable | Editor instalado y actualizado desde el repositorio APT oficial de Microsoft. |
 
 ## Cómo se publica
 

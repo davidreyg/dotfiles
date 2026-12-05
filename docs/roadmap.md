@@ -66,9 +66,9 @@ que se pueda retomar sin contexto.
   - Implementación: script `run_after_*` con el instalador oficial, idempotente (`command -v`).
   - Verificación: `opencode --version`.
 
-- [ ] **Visual Studio Code**
-  - Motivación: editor principal.
-  - Implementación: repo APT de Microsoft con clave firmada; alternativa snap `--classic`.
+- [x] **Visual Studio Code**
+  - Implementación: script `run_onchange_before_20` que configura el repo APT oficial de Microsoft
+    con clave dedicada y asegura el paquete `code`, solo en escritorios Ubuntu-like.
   - Verificación: `code --version`.
 
 ## Operación

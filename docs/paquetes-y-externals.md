@@ -141,6 +141,18 @@ Instala `plank-reloaded` desde el PPA oficial del proyecto, con un keyring APT d
 
 Detalle completo en [Plank Reloaded](features/plank-reloaded.md).
 
+### Visual Studio Code — `run_onchange_before_20_install_vscode.sh.tmpl`
+
+Configura el repositorio APT oficial de Microsoft con una clave dedicada en `Signed-By` e instala
+`code`.
+
+- Solo Linux Ubuntu-like con escritorio (no efímero ni headless).
+- Gestiona `/usr/share/keyrings/microsoft.gpg` y `/etc/apt/sources.list.d/vscode.sources`.
+- Reaplica `apt-get install -y code` para que el paquete quede asociado al repositorio oficial y
+  reciba actualizaciones de APT, incluso si ya está instalado.
+
+Detalle completo en [Visual Studio Code](features/vscode.md).
+
 ### Tema de iconos — `run_after_40_install-tela-circle.sh.tmpl`
 
 Descarga el tag de Tela Circle en un directorio temporal, ejecuta el `install.sh` oficial con

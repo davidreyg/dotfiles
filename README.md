@@ -65,6 +65,7 @@ Guía detallada: [docs/secretos-y-ssh.md](docs/secretos-y-ssh.md).
 - **Plank Reloaded** desde el PPA oficial (Mint 22.x/Ubuntu 24.04 con Cinnamon): coloca los paneles
   arriba, quita la lista duplicada de ventanas del panel y configura `Ctrl+Alt+W` para cerrar
   ventanas. Compatible con X11.
+- **Visual Studio Code** desde el repositorio APT oficial de Microsoft en escritorios Ubuntu-like.
 - **Transparent panels**: extensión de Cinnamon que hace transparentes los paneles cuando no hay
   ventanas maximizadas (solo Linux con Cinnamon).
 - **Fix de teclado Apple**: `fnmode=2` para que F1-F12 funcionen sin Fn.
