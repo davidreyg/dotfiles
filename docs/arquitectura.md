@@ -76,7 +76,7 @@ chezmoi init
 chezmoi apply
   ├── run_before_*          (10 paquetes, 12 Docker, 15 Albert, 16 teclado)
   ├── renderiza archivos gestionados
-  └── run_after_*           (20 Starship, 30 mise, 90 chsh)
+  └── run_after_*           (20 Starship, 30 mise, 40 Tela Circle, 90 chsh)
 ```
 
 Puntos clave:

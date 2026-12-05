@@ -15,6 +15,11 @@ que se pueda retomar sin contexto.
   - Implementación: instalación por usuario desde Flathub en Linux Ubuntu-like con escritorio.
   - Verificación: `flatpak info --user com.github.dynobo.normcap`.
 
+- [x] **Tela Circle**
+  - Implementación: script `run_after_40` que descarga el tag `2026-07-07`, ejecuta el instalador
+    oficial y fija `Tela-circle` con `gsettings`, solo en Linux con escritorio.
+  - Verificación: `gsettings get org.cinnamon.desktop.interface icon-theme` devuelve `'Tela-circle'`.
+
 - [ ] **Brave Browser**
   - Motivación: navegador principal en una máquina nueva.
   - Implementación: repositorio APT oficial con clave firmada, o snap. Añadir al script de paquetes

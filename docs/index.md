@@ -41,6 +41,7 @@ La documentación es **modular**: cada funcionalidad tiene su propia página en
 | [Docker Engine + Compose](features/docker.md) | Estable | `docker-ce` + plugin Compose desde el repositorio oficial. |
 | [Remmina](features/remmina.md) | Estable | Cliente de escritorio remoto instalado por usuario desde Flathub. |
 | [NormCap](features/normcap.md) | Estable | Captura texto de la pantalla con OCR, instalado por usuario desde Flathub. |
+| [Tela Circle](features/tela-circle.md) | Estable | Tema de iconos instalado y activado por defecto en Cinnamon/GNOME. |
 
 ## Cómo se publica
 

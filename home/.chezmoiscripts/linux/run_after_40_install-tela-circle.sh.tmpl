@@ -1,0 +1,56 @@
+{{- if and (eq .chezmoi.os "linux") (not .ephemeral) (not .is_headless) -}}
+#!/bin/bash
+
+set -eufo pipefail
+
+THEME="Tela-circle"
+VERSION="2026-07-07"
+URL="https://github.com/vinceliuice/Tela-circle-icon-theme/archive/refs/tags/${VERSION}.tar.gz"
+ICON_ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/icons"
+STAMP="$ICON_ROOT/.tela-circle.version"
+
+# El instalador genera el tema y sus variantes light/dark. El sello evita
+# descargar y copiar miles de iconos en cada apply.
+if [ ! -f "$ICON_ROOT/$THEME/index.theme" ] ||
+    [ "$(cat "$STAMP" 2>/dev/null)" != "$VERSION" ]; then
+    for tool in curl tar; do
+        if ! command -v "$tool" >/dev/null 2>&1; then
+            printf 'Falta %s; no se puede instalar Tela Circle.\n' "$tool" >&2
+            exit 1
+        fi
+    done
+
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    curl -fsSL "$URL" | tar -xz -C "$tmp" --strip-components=1
+    bash "$tmp/install.sh" -d "$ICON_ROOT"
+    printf '%s\n' "$VERSION" > "$STAMP"
+    rm -rf "$tmp"
+    trap - EXIT
+fi
+
+if ! command -v gsettings >/dev/null 2>&1; then
+    printf 'gsettings no está disponible; selecciona el tema %s manualmente.\n' "$THEME" >&2
+    exit 0
+fi
+
+# Cinnamon y GNOME publican el tema bajo esquemas distintos. Se intenta en ambos
+# y se tolera que el esquema no exista o que la sesión no tenga DBus (por SSH).
+set_icon_theme() {
+    local schema="$1" current
+
+    current=$(gsettings get "$schema" icon-theme 2>/dev/null) || return 0
+    if [ "$current" = "'$THEME'" ]; then
+        return 0
+    fi
+
+    if gsettings set "$schema" icon-theme "'$THEME'" 2>/dev/null; then
+        printf 'Tema de iconos configurado en %s: %s\n' "$schema" "$THEME"
+    else
+        printf 'No se pudo aplicar %s en %s (¿sesión sin DBus?).\n' "$THEME" "$schema" >&2
+    fi
+}
+
+set_icon_theme org.cinnamon.desktop.interface
+set_icon_theme org.gnome.desktop.interface
+{{- end -}}

@@ -114,6 +114,19 @@ del script base y configura el remoto Flathub del usuario.
 
 Detalle completo en [NormCap](features/normcap.md).
 
+### Tema de iconos — `run_after_40_install-tela-circle.sh.tmpl`
+
+Descarga el tag de Tela Circle en un directorio temporal, ejecuta el `install.sh` oficial con
+`-d ~/.local/share/icons` y fija `Tela-circle` con `gsettings`. Un sello en
+`~/.local/share/icons/.tela-circle.version` evita repetir la descarga en cada apply.
+
+- Solo Linux con escritorio (no efímero y no headless).
+- No usa external: el repositorio tiene ~28.000 archivos y gestionarlos con chezmoi haría lento
+  `status`/`apply`.
+- Si no hay red, el script falla y no escribe el sello; el siguiente apply lo reintenta.
+
+Detalle completo en [Tela Circle](features/tela-circle.md).
+
 ### Starship — `run_after_20_install_starship.sh`
 
 Se ejecuta en **cada** apply, pero es idempotente: solo descarga si falta `~/.local/bin/starship`.
@@ -163,6 +176,8 @@ Notas:
 - `eza` usa un asset **x86_64**. En ARM falla; por eso Debian/Raspbian quedan fuera del bloque de
   externals (comparten el gate `is_ubuntu_like`).
 - `age` se descarga pero aún no se usa para cifrar secretos; está disponible para el futuro.
+- Tela Circle no usa external: su script descarga el tag, ejecuta el instalador y borra la fuente, así
+  chezmoi no gestiona miles de SVGs.
 - Hay entradas comentadas (`gh`, `glow`, `golangci-lint`, `jj`, `uv`, oh-my-zsh) como referencia.
 
 ### Añadir un external

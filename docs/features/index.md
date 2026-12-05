@@ -22,6 +22,7 @@ implicados, variables y condiciones, verificación, desactivación y notas de di
 | [Docker Engine + Compose](docker.md) | Estable | `docker-ce` + plugin Compose desde el repositorio oficial. |
 | [Remmina](remmina.md) | Estable | Cliente de escritorio remoto instalado por usuario desde Flathub. |
 | [NormCap](normcap.md) | Estable | Captura texto de la pantalla con OCR, instalado por usuario desde Flathub. |
+| [Tela Circle](tela-circle.md) | Estable | Tema de iconos instalado y activado por defecto en Cinnamon/GNOME. |
 
 Para añadir una página nueva:
 
