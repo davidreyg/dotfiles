@@ -23,6 +23,7 @@ implicados, variables y condiciones, verificación, desactivación y notas de di
 | [Remmina](remmina.md) | Estable | Cliente de escritorio remoto instalado por usuario desde Flathub. |
 | [NormCap](normcap.md) | Estable | Captura texto de la pantalla con OCR, instalado por usuario desde Flathub. |
 | [Tela Circle](tela-circle.md) | Estable | Tema de iconos instalado y activado por defecto en Cinnamon/GNOME. |
+| [Agata GTK](agata.md) | Estable | Tema GTK Nord oscuro instalado y activado por defecto en Cinnamon/GNOME. |
 
 Para añadir una página nueva:
 

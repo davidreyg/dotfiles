@@ -127,6 +127,23 @@ Descarga el tag de Tela Circle en un directorio temporal, ejecuta el `install.sh
 
 Detalle completo en [Tela Circle](features/tela-circle.md).
 
+### Tema GTK — `run_after_50_install-agata-theme.sh.tmpl`
+
+Descarga el tag de Agata GTK en un directorio temporal, ejecuta el `install.sh` oficial con
+`--dest ~/.local/share/themes` e instala Nord Dark y Nord Light. Después fija `Agata-Nord-Dark` en
+los componentes GTK, de ventana y de escritorio de Cinnamon, y el tema GTK de GNOME con
+`color-scheme=prefer-dark`. Un sello en `~/.local/share/themes/.agata.version` evita repetir la
+descarga en cada apply.
+
+- Solo Linux con escritorio (no efímero y no headless).
+- No usa external: el tema tiene cientos de archivos CSS/SVG y gestionarlos con chezmoi haría lento
+  `status`/`apply`.
+- No activa la integración libadwaita (`--libadwaita`) porque crea un enlace en `~/.config/gtk-4.0`
+  fuera de chezmoi; se documenta como paso manual.
+- Si no hay red, el script falla y no escribe el sello; el siguiente apply lo reintenta.
+
+Detalle completo en [Agata GTK](features/agata.md).
+
 ### Starship — `run_after_20_install_starship.sh`
 
 Se ejecuta en **cada** apply, pero es idempotente: solo descarga si falta `~/.local/bin/starship`.
@@ -178,6 +195,8 @@ Notas:
 - `age` se descarga pero aún no se usa para cifrar secretos; está disponible para el futuro.
 - Tela Circle no usa external: su script descarga el tag, ejecuta el instalador y borra la fuente, así
   chezmoi no gestiona miles de SVGs.
+- Agata GTK sigue el mismo patrón que Tela Circle: script con sello, instalador oficial y borrado del
+  directorio temporal; no aparece en esta tabla porque no usa external.
 - Hay entradas comentadas (`gh`, `glow`, `golangci-lint`, `jj`, `uv`, oh-my-zsh) como referencia.
 
 ### Añadir un external

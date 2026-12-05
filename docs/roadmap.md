@@ -20,6 +20,12 @@ que se pueda retomar sin contexto.
     oficial y fija `Tela-circle` con `gsettings`, solo en Linux con escritorio.
   - Verificación: `gsettings get org.cinnamon.desktop.interface icon-theme` devuelve `'Tela-circle'`.
 
+- [x] **Agata GTK**
+  - Implementación: script `run_after_50` que descarga el tag `v1.1.3`, instala Nord Dark/Light con
+    `install.sh --dest` y fija `Agata-Nord-Dark` con `gsettings`, solo en Linux con escritorio.
+  - Verificación: `gsettings get org.cinnamon.desktop.interface gtk-theme` devuelve
+    `'Agata-Nord-Dark'`.
+
 - [ ] **Brave Browser**
   - Motivación: navegador principal en una máquina nueva.
   - Implementación: repositorio APT oficial con clave firmada, o snap. Añadir al script de paquetes
