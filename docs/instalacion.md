@@ -68,14 +68,16 @@ Durante la ejecución ocurre lo siguiente:
 1. **Prompt de tipo de máquina** (`personal` o `work`). Solo aparece si hay TTY.
 2. Pide la contraseña de `sudo` para instalar paquetes con `apt`.
 3. Instala Docker Engine y el plugin Compose si no existen (ver [Docker](features/docker.md)).
-4. Descarga binarios externos: `age`, `age-keygen`, `rbw`, `rbw-agent`, `eza`, `mise` y el repo de
+4. Instala QEMU/KVM, libvirt y `virt-manager` en Linux x86_64 con `apt` (ver
+   [QEMU/KVM](features/qemu-kvm.md)).
+5. Descarga binarios externos: `age`, `age-keygen`, `rbw`, `rbw-agent`, `eza`, `mise` y el repo de
    Zinit.
-5. Instala Starship en `~/.local/bin`.
-6. Instala Albert si la máquina no es headless.
-7. Configura `fnmode=2` para teclados Apple/mal detectados (ver
+6. Instala Starship en `~/.local/bin`.
+7. Instala Albert si la máquina no es headless.
+8. Configura `fnmode=2` para teclados Apple/mal detectados (ver
    [teclado Apple](features/teclado-apple.md)).
-8. Descarga las fuentes MesloLGS NF (solo con GUI).
-9. Pregunta si quieres cambiar el shell por defecto a `/usr/bin/zsh` (solo con TTY).
+9. Descarga las fuentes MesloLGS NF (solo con GUI).
+10. Pregunta si quieres cambiar el shell por defecto a `/usr/bin/zsh` (solo con TTY).
 
 > El modo headless se detecta automáticamente; no se pregunta. Detalles en
 > [Configuración](configuracion.md#detección-de-headless).

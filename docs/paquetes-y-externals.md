@@ -69,6 +69,19 @@ Después agrega el usuario al grupo `docker` y habilita el servicio cuando syste
 
 Detalle completo en [Docker](features/docker.md).
 
+### QEMU/KVM — `run_onchange_before_14_install_qemu_kvm.sh.tmpl`
+
+Instala QEMU con aceleración KVM, libvirt, `virt-install`, firmware UEFI y TPM emulado en Linux
+x86_64 basado en `apt`. En equipos con escritorio añade también `virt-manager`.
+
+- Solo Linux `amd64` con `apt` y sin entornos efímeros.
+- En headless instala la pila de virtualización, pero omite `virt-manager`.
+- Añade el usuario a los grupos `kvm` y `libvirt`, habilita `libvirtd` y deja la red NAT `default`
+  arrancada y en autostart.
+- `qemu-kvm` es un paquete virtual en Ubuntu/Mint; el paquete real es `qemu-system-x86`.
+
+Detalle completo en [QEMU/KVM](features/qemu-kvm.md).
+
 ### Albert — `run_onchange_before_15_install_albert.sh.tmpl`
 
 Instala el lanzador desde el repositorio oficial de openSUSE Build Service.

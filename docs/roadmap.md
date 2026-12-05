@@ -40,6 +40,13 @@ que se pueda retomar sin contexto.
   - Verificación: `gsettings get org.cinnamon enabled-extensions` incluye
     `'transparent-panels@germanfr'` y `runningExtensions` la lista como cargada.
 
+- [x] **QEMU/KVM + libvirt**
+  - Implementación: script `run_onchange_before_14` que instala `qemu-system-x86`, libvirt,
+    `virtinst`, OVMF, `swtpm` y `qemu-utils`; añade `virt-manager` solo con escritorio, agrega el
+    usuario a `kvm`/`libvirt` y deja `libvirtd` y la red `default` listos.
+  - Verificación: `virsh -c qemu:///system list --all` responde y
+    `virsh net-list --all` muestra `default` activa con autostart.
+
 - [ ] **Brave Browser**
   - Motivación: navegador principal en una máquina nueva.
   - Implementación: repositorio APT oficial con clave firmada, o snap. Añadir al script de paquetes

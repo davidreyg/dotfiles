@@ -1,0 +1,106 @@
+{{- if and (eq .chezmoi.os "linux") (not .ephemeral) .is_apt_based (eq .chezmoi.arch "amd64") -}}
+{{- $packages := list
+     "bridge-utils"
+     "libvirt-clients"
+     "libvirt-daemon-system"
+     "ovmf"
+     "qemu-system-x86"
+     "qemu-utils"
+     "swtpm"
+     "virtinst" -}}
+{{- if not .is_headless -}}
+{{-   $packages = mustAppend $packages "virt-manager" -}}
+{{- end -}}
+#!/bin/bash
+
+set -eufo pipefail
+
+# QEMU/KVM + libvirt on apt-based x86_64 Linux.
+# `qemu-kvm` is a virtual package on Ubuntu/Mint; the real package is
+# qemu-system-x86. virt-manager is only installed on desktops.
+
+run_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    else
+        sudo "$@"
+    fi
+}
+
+PACKAGES=(
+{{- range $packages }}
+    {{ . | quote }}
+{{- end }}
+)
+
+run_root apt-get update
+run_root apt-get install -y "${PACKAGES[@]}"
+
+# /dev/kvm exists only when VT-x/AMD-V is enabled (or nested virtualization is
+# exposed by the host). QEMU can still run without it, but without acceleration.
+if [ -e /dev/kvm ]; then
+    printf 'KVM disponible en /dev/kvm.\n'
+else
+    printf 'Aviso: no existe /dev/kvm. Activa VT-x/AMD-V en la BIOS o la virtualizacion anidada.\n' >&2
+fi
+
+# Group membership takes effect at the next login. libvirt is created by the
+# package; kvm is normally created by udev for /dev/kvm.
+TARGET_USER="${SUDO_USER:-$(id -un)}"
+
+add_to_group() {
+    local group="$1"
+
+    if ! getent group "$group" >/dev/null 2>&1; then
+        printf 'El grupo %s no existe; se omite.\n' "$group" >&2
+        return 0
+    fi
+
+    case " $(id -nG "$TARGET_USER") " in
+        *" $group "*)
+            ;;
+        *)
+            run_root usermod -aG "$group" "$TARGET_USER"
+            printf 'Usuario %s agregado al grupo %s. Cierra sesion y vuelve a entrar.\n' \
+                "$TARGET_USER" "$group"
+            ;;
+    esac
+}
+
+if [ "$TARGET_USER" != "root" ]; then
+    add_to_group kvm
+    add_to_group libvirt
+fi
+
+# Enable libvirtd only when systemd is really PID 1 (not WSL without systemd).
+if command -v systemctl >/dev/null 2>&1 &&
+    [ "$(ps -p 1 -o comm= 2>/dev/null)" = "systemd" ]; then
+    if systemctl list-unit-files libvirtd.service 2>/dev/null | grep -q '^libvirtd\.service'; then
+        run_root systemctl enable --now libvirtd
+    fi
+fi
+
+# The default NAT network is created by libvirt-daemon-system, but it is not
+# always started or marked for autostart. Tolerate a slow first start.
+if command -v virsh >/dev/null 2>&1; then
+    virsh_system() {
+        run_root virsh -c qemu:///system "$@"
+    }
+
+    for _ in 1 2 3 4 5; do
+        virsh_system net-info default >/dev/null 2>&1 && break
+        sleep 1
+    done
+
+    if ! virsh_system net-info default >/dev/null 2>&1; then
+        if [ -f /usr/share/libvirt/networks/default.xml ]; then
+            virsh_system net-define /usr/share/libvirt/networks/default.xml >/dev/null 2>&1 || true
+        fi
+    fi
+
+    virsh_system net-autostart default >/dev/null 2>&1 || true
+    virsh_system net-start default >/dev/null 2>&1 || true
+fi
+
+printf 'QEMU/KVM y libvirt configurados.\n'
+{{- end -}}

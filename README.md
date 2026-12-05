@@ -55,6 +55,8 @@ Guía detallada: [docs/secretos-y-ssh.md](docs/secretos-y-ssh.md).
 - **Herramientas**: bat, eza, ripgrep, fd, fzf, btop, git-lfs.
 - **Docker Engine + Compose**: `docker-ce` y el plugin `docker compose` desde el repositorio oficial
   (solo Linux con `apt`).
+- **QEMU/KVM + libvirt**: virtualización x86_64 con `virt-manager` en escritorios y `virsh`/`virt-install`
+  también en servidores (solo Linux x86_64 con `apt`).
 - **Albert** como lanzador (solo escritorio Linux).
 - **Remmina** como cliente de escritorio remoto desde Flathub (solo escritorio Ubuntu/Mint y
   derivadas).
