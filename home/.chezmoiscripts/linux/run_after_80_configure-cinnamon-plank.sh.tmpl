@@ -57,6 +57,16 @@ if top_panels != panels:
     write_strings(panel_schema, panel_key, top_panels)
     print("Paneles inferiores de Cinnamon movidos arriba.")
 
+applets = read_strings(panel_schema, "enabled-applets")
+window_list_id = "grouped-window-list@cinnamon.org"
+remaining_applets = [
+    applet for applet in applets
+    if f":{window_list_id}:" not in applet
+]
+if remaining_applets != applets:
+    write_strings(panel_schema, "enabled-applets", remaining_applets)
+    print("Applet de lista de ventanas de Cinnamon quitado del panel.")
+
 binding_schema = "org.cinnamon.desktop.keybindings.wm"
 binding_key = "close"
 bindings = read_strings(binding_schema, binding_key)

@@ -135,7 +135,8 @@ Instala `plank-reloaded` desde el PPA oficial del proyecto, con un keyring APT d
   headless); cubre Linux Mint 22.x y Ubuntu 24.04.
 - No instala el paquete `plank` del archivo Ubuntu ni desinstala paquetes existentes.
 - `run_after_80_configure-cinnamon-plank.sh.tmpl` mueve los paneles de Cinnamon ubicados abajo a la
-  parte superior y añade Ctrl+Alt+W a cerrar ventanas, preservando las demás ubicaciones y atajos.
+  parte superior, quita `grouped-window-list@cinnamon.org` para evitar mostrar las ventanas también
+  en el panel y añade Ctrl+Alt+W a cerrar ventanas, preservando los demás applets y atajos.
 - Plank Reloaded requiere X11; el script no configura su inicio automático.
 
 Detalle completo en [Plank Reloaded](features/plank-reloaded.md).
