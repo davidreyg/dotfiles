@@ -104,6 +104,18 @@
 {{-   end }}
 {{- end }}
 
+{{- if and (eq .chezmoi.os "linux") (not .is_headless) }}
+
+# Tema de cursores animado. El asset de release ya viene listo para extraer:
+# 53 archivos y 96 symlinks; no hay instalador ni compilación.
+[".icons/claude-cursors"]
+    type = "archive"
+    url = {{ gitHubLatestReleaseAssetURL "justinnguyen1073-creator/claude-cursors" "claude-cursors.tar.xz" | quote }}
+    stripComponents = 1
+    exact = true
+    refreshPeriod = "168h"
+{{- end }}
+
 # [".oh-my-zsh"]
 #     type = "archive"
 #     url = "https://github.com/ohmyzsh/ohmyzsh/archive/master.tar.gz"

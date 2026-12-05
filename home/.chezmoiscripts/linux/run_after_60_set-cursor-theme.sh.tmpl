@@ -1,0 +1,40 @@
+{{- if and (eq .chezmoi.os "linux") (not .ephemeral) (not .is_headless) -}}
+#!/bin/bash
+
+set -eufo pipefail
+
+THEME="claude-cursors"
+THEME_DIR="$HOME/.icons/$THEME"
+
+# El external descarga y extrae el tema antes de los scripts run_after. Si por
+# alguna razón no está, se avisa pero no se rompe el apply.
+if [ ! -f "$THEME_DIR/index.theme" ]; then
+    printf 'No se encontró %s; se omite la selección del cursor.\n' "$THEME_DIR" >&2
+    exit 0
+fi
+
+if ! command -v gsettings >/dev/null 2>&1; then
+    printf 'gsettings no está disponible; selecciona el cursor %s manualmente.\n' "$THEME" >&2
+    exit 0
+fi
+
+# Cinnamon y GNOME publican el cursor bajo esquemas distintos. Se intenta en
+# ambos y se tolera que el esquema no exista o que no haya DBus (por SSH).
+set_gsetting() {
+    local schema="$1" key="$2" value="$3" current
+
+    current=$(gsettings get "$schema" "$key" 2>/dev/null) || return 0
+    if [ "$current" = "$value" ]; then
+        return 0
+    fi
+
+    if gsettings set "$schema" "$key" "$value" 2>/dev/null; then
+        printf 'Configurado %s %s = %s\n' "$schema" "$key" "$value"
+    else
+        printf 'No se pudo configurar %s %s (¿sesión sin DBus?).\n' "$schema" "$key" >&2
+    fi
+}
+
+set_gsetting org.cinnamon.desktop.interface cursor-theme "'$THEME'"
+set_gsetting org.gnome.desktop.interface cursor-theme "'$THEME'"
+{{- end -}}

@@ -144,6 +144,33 @@ descarga en cada apply.
 
 Detalle completo en [Agata GTK](features/agata.md).
 
+### Tema de cursores — `run_after_60_set-cursor-theme.sh.tmpl`
+
+No descarga nada: el external ya extrae el tema en `~/.icons/claude-cursors`. El script solo fija
+`cursor-theme=claude-cursors` en Cinnamon y GNOME con `gsettings`.
+
+- Solo Linux con escritorio (no efímero y no headless).
+- Si el tema no existe, avisa y sale con 0 para no romper el apply.
+- No cambia `cursor-size`; el tema incluye tamaños de 12 a 72 px.
+
+Detalle completo en [Claude Cursors](features/claude-cursors.md).
+
+### Extensión de Cinnamon — `run_after_70_install-cinnamon-transparent-panels.sh.tmpl`
+
+Descarga el ZIP oficial de **Transparent panels** desde Cinnamon Spices, lo copia en
+`~/.local/share/cinnamon/extensions/`, compila las traducciones `.po` con `msgfmt` si está
+disponible y añade `transparent-panels@germanfr` a `org.cinnamon enabled-extensions` con
+`gsettings`. Un sello en `~/.local/share/cinnamon/extensions/.transparent-panels@germanfr.version`
+evita repetir la descarga en cada apply.
+
+- Solo Linux con Cinnamon y escritorio (no efímero y no headless). Si `cinnamon` no existe, el
+  script renderiza vacío.
+- Usa el ZIP de Cinnamon Spices y no el `master` de GitHub: el repositorio original no se actualiza
+  desde 2019 y su `master` no incluye el soporte para Cinnamon 5.4+.
+- Si no hay DBus (por ejemplo, `apply` por SSH), avisa y sale con 0.
+
+Detalle completo en [Transparent panels](features/cinnamon-transparent-panels.md).
+
 ### Starship — `run_after_20_install_starship.sh`
 
 Se ejecuta en **cada** apply, pero es idempotente: solo descarga si falta `~/.local/bin/starship`.
@@ -186,6 +213,7 @@ Cambia el shell de login a `/usr/bin/zsh` con `chsh`. Sale sin error cuando:
 | `~/.local/bin/mise` | `jdx/mise` | 168 h | `is_ubuntu_like` |
 | `~/.local/share/zinit/zinit.git` | `zdharma-continuum/zinit` | 168 h | `is_ubuntu_like` |
 | `~/.local/share/fonts/MesloLGS NF *.ttf` | `romkatv/powerlevel10k-media` | 168 h | no ephemeral y no headless |
+| `~/.icons/claude-cursors` | `justinnguyen1073-creator/claude-cursors` (asset de la última release) | 168 h | Linux, no ephemeral y no headless |
 
 Notas:
 
@@ -197,6 +225,9 @@ Notas:
   chezmoi no gestiona miles de SVGs.
 - Agata GTK sigue el mismo patrón que Tela Circle: script con sello, instalador oficial y borrado del
   directorio temporal; no aparece en esta tabla porque no usa external.
+- Claude Cursors sí usa external porque su release publica un asset listo para extraer. Ocupa ~223 MB
+  (53 archivos y 96 symlinks) y usa `exact = true` sobre `~/.icons/claude-cursors`, así que no toca
+  otros temas de `~/.icons`.
 - Hay entradas comentadas (`gh`, `glow`, `golangci-lint`, `jj`, `uv`, oh-my-zsh) como referencia.
 
 ### Añadir un external

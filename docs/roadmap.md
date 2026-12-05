@@ -26,6 +26,20 @@ que se pueda retomar sin contexto.
   - Verificación: `gsettings get org.cinnamon.desktop.interface gtk-theme` devuelve
     `'Agata-Nord-Dark'`.
 
+- [x] **Claude Cursors**
+  - Implementación: external `archive` con `gitHubLatestReleaseAssetURL` que extrae
+    `claude-cursors.tar.xz` en `~/.icons/claude-cursors`, más `run_after_60` para fijar el cursor con
+    `gsettings`, solo en Linux con escritorio.
+  - Verificación: `gsettings get org.cinnamon.desktop.interface cursor-theme` devuelve
+    `'claude-cursors'`.
+
+- [x] **Transparent panels (Cinnamon)**
+  - Implementación: script `run_after_70` que descarga el ZIP de Cinnamon Spices, lo copia en
+    `~/.local/share/cinnamon/extensions/`, compila traducciones con `msgfmt` y activa la UUID con
+    `gsettings`, solo en Linux con Cinnamon y escritorio.
+  - Verificación: `gsettings get org.cinnamon enabled-extensions` incluye
+    `'transparent-panels@germanfr'` y `runningExtensions` la lista como cargada.
+
 - [ ] **Brave Browser**
   - Motivación: navegador principal en una máquina nueva.
   - Implementación: repositorio APT oficial con clave firmada, o snap. Añadir al script de paquetes

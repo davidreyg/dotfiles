@@ -43,6 +43,8 @@ La documentación es **modular**: cada funcionalidad tiene su propia página en
 | [NormCap](features/normcap.md) | Estable | Captura texto de la pantalla con OCR, instalado por usuario desde Flathub. |
 | [Tela Circle](features/tela-circle.md) | Estable | Tema de iconos instalado y activado por defecto en Cinnamon/GNOME. |
 | [Agata GTK](features/agata.md) | Estable | Tema GTK Nord oscuro instalado y activado por defecto en Cinnamon/GNOME. |
+| [Claude Cursors](features/claude-cursors.md) | Estable | Tema de cursores animado instalado y activado en Cinnamon/GNOME. |
+| [Transparent panels](features/cinnamon-transparent-panels.md) | Estable | Extensión de Cinnamon que hace transparentes los paneles sin ventanas maximizadas. |
 
 ## Cómo se publica
 

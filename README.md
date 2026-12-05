@@ -60,6 +60,8 @@ Guía detallada: [docs/secretos-y-ssh.md](docs/secretos-y-ssh.md).
   derivadas).
 - **NormCap** para capturar texto de pantalla con OCR desde Flathub (solo escritorio Ubuntu/Mint y
   derivadas).
+- **Transparent panels**: extensión de Cinnamon que hace transparentes los paneles cuando no hay
+  ventanas maximizadas (solo Linux con Cinnamon).
 - **Fix de teclado Apple**: `fnmode=2` para que F1-F12 funcionen sin Fn.
 
 ## Documentación

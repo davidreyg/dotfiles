@@ -63,7 +63,7 @@ del repositorio y **no** se gestionan: son documentación y herramientas, no arc
 | `executable_` | Permisos ejecutables | (no se usa) |
 
 Los scripts se ordenan por nombre, por eso llevan prefijo numérico (`10`, `12`, `15`, `16`, `20`,
-`30`, `40`, `50`, `90`). Deja huecos para insertar nuevos pasos sin renumerar.
+`30`, `40`, `50`, `60`, `70`, `90`). Deja huecos para insertar nuevos pasos sin renumerar.
 
 ## Fases de ejecución
 
@@ -76,7 +76,7 @@ chezmoi init
 chezmoi apply
   ├── run_before_*          (10 paquetes, 12 Docker, 15 Albert, 16 teclado)
   ├── renderiza archivos gestionados
-  └── run_after_*           (20 Starship, 30 mise, 40 Tela Circle, 50 Agata GTK, 90 chsh)
+  └── run_after_*           (20 Starship, 30 mise, 40 Tela Circle, 50 Agata GTK, 60 Claude Cursors, 70 Transparent panels, 90 chsh)
 ```
 
 Puntos clave:

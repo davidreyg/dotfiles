@@ -1,0 +1,89 @@
+{{- if and (eq .chezmoi.os "linux") (not .ephemeral) (not .is_headless) (eq (output "sh" "-c" "command -v cinnamon >/dev/null 2>&1 && echo yes || echo no" | trim) "yes") -}}
+#!/bin/bash
+
+set -eufo pipefail
+
+UUID="transparent-panels@germanfr"
+VERSION="4.0~20220727"
+URL="https://cinnamon-spices.linuxmint.com/files/extensions/${UUID}.zip"
+EXT_ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/cinnamon/extensions"
+EXT_DIR="$EXT_ROOT/$UUID"
+STAMP="$EXT_ROOT/.${UUID}.version"
+
+# El master de GitHub (2019) no incluye el soporte para Cinnamon 5.4+; el ZIP
+# de Cinnamon Spices es el canal oficial de distribución y sí lo incluye.
+install_extension() {
+    for tool in curl unzip; do
+        if ! command -v "$tool" >/dev/null 2>&1; then
+            printf 'Falta %s; no se puede instalar Transparent panels.\n' "$tool" >&2
+            exit 1
+        fi
+    done
+
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+
+    curl -fsSL "$URL" -o "$tmp/$UUID.zip"
+    unzip -q "$tmp/$UUID.zip" -d "$tmp"
+
+    if [ ! -f "$tmp/$UUID/metadata.json" ]; then
+        printf 'El ZIP no contiene %s; abortando.\n' "$UUID" >&2
+        exit 1
+    fi
+
+    mkdir -p "$EXT_ROOT"
+    rm -rf "$EXT_DIR"
+    cp -a "$tmp/$UUID" "$EXT_ROOT/"
+    printf '%s\n' "$VERSION" > "$STAMP"
+
+    rm -rf "$tmp"
+    trap - EXIT
+}
+
+# El sello evita descargar y copiar la extensión en cada apply.
+if [ ! -f "$EXT_DIR/metadata.json" ] ||
+    [ "$(cat "$STAMP" 2>/dev/null)" != "$VERSION" ]; then
+    install_extension
+fi
+
+# Los .po no se compilan solos; sin msgfmt la extensión se queda en inglés.
+# Se usa find porque `set -f` desactiva la expansión de comodines.
+if command -v msgfmt >/dev/null 2>&1 && [ -d "$EXT_DIR/po" ]; then
+    while IFS= read -r po; do
+        lang=$(basename "$po" .po)
+        locale_dir="$HOME/.local/share/locale/$lang/LC_MESSAGES"
+        mkdir -p "$locale_dir"
+        msgfmt -o "$locale_dir/$UUID.mo" "$po" 2>/dev/null || true
+    done < <(find "$EXT_DIR/po" -maxdepth 1 -type f -name '*.po')
+fi
+
+if ! command -v gsettings >/dev/null 2>&1; then
+    printf 'gsettings no está disponible; activa Transparent panels manualmente.\n' >&2
+    exit 0
+fi
+
+# Cinnamon guarda las extensiones activas en org.cinnamon enabled-extensions.
+# Se añade la UUID sin duplicarla y se tolera una sesión sin DBus (por SSH).
+current=$(gsettings get org.cinnamon enabled-extensions 2>/dev/null) || {
+    printf 'No se pudo leer org.cinnamon enabled-extensions (¿sesión sin DBus?).\n' >&2
+    exit 0
+}
+
+case "$current" in
+    *"'$UUID'"*)
+        ;;
+    *)
+        if [ "$current" = "@as []" ] || [ "$current" = "[]" ]; then
+            updated="['$UUID']"
+        else
+            updated="${current%]}, '$UUID']"
+        fi
+
+        if gsettings set org.cinnamon enabled-extensions "$updated" 2>/dev/null; then
+            printf 'Extensión activada: %s\n' "$UUID"
+        else
+            printf 'No se pudo activar %s (¿sesión sin DBus?).\n' "$UUID" >&2
+        fi
+        ;;
+esac
+{{- end -}}
