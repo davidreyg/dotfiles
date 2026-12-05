@@ -127,6 +127,19 @@ del script base y configura el remoto Flathub del usuario.
 
 Detalle completo en [NormCap](features/normcap.md).
 
+### Plank Reloaded — `run_onchange_before_19_install-plank-reloaded.sh.tmpl`
+
+Instala `plank-reloaded` desde el PPA oficial del proyecto, con un keyring APT dedicado.
+
+- Solo Linux Ubuntu-like con base Ubuntu `noble`, Cinnamon instalado y escritorio (no efímero ni
+  headless); cubre Linux Mint 22.x y Ubuntu 24.04.
+- No instala el paquete `plank` del archivo Ubuntu ni desinstala paquetes existentes.
+- `run_after_80_configure-cinnamon-plank.sh.tmpl` mueve los paneles de Cinnamon ubicados abajo a la
+  parte superior y añade Ctrl+Alt+W a cerrar ventanas, preservando las demás ubicaciones y atajos.
+- Plank Reloaded requiere X11; el script no configura su inicio automático.
+
+Detalle completo en [Plank Reloaded](features/plank-reloaded.md).
+
 ### Tema de iconos — `run_after_40_install-tela-circle.sh.tmpl`
 
 Descarga el tag de Tela Circle en un directorio temporal, ejecuta el `install.sh` oficial con

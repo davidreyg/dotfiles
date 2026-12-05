@@ -47,6 +47,12 @@ que se pueda retomar sin contexto.
   - Verificación: `virsh -c qemu:///system list --all` responde y
     `virsh net-list --all` muestra `default` activa con autostart.
 
+- [x] **Plank Reloaded**
+  - Implementación: PPA oficial para Ubuntu Noble/Mint 22.x con Cinnamon y escritorio; mueve los
+    paneles inferiores arriba y agrega Ctrl+Alt+W a cerrar ventanas.
+  - Verificación: paquete `plank-reloaded` instalado, `panels-enabled` sin paneles `bottom` y la
+    lista `org.cinnamon.desktop.keybindings.wm close` incluye `<Primary><Alt>w`.
+
 - [ ] **Brave Browser**
   - Motivación: navegador principal en una máquina nueva.
   - Implementación: repositorio APT oficial con clave firmada, o snap. Añadir al script de paquetes

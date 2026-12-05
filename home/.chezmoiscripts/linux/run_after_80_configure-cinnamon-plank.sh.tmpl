@@ -1,0 +1,69 @@
+{{- if and (eq .chezmoi.os "linux") (not .ephemeral) (not .is_headless) .is_ubuntu_like (hasKey .chezmoi.osRelease "ubuntuCodename") (eq .chezmoi.osRelease.ubuntuCodename "noble") (eq (output "sh" "-c" "command -v cinnamon >/dev/null 2>&1 && echo yes || echo no" | trim) "yes") -}}
+#!/usr/bin/env bash
+
+set -eufo pipefail
+
+if ! command -v gsettings >/dev/null 2>&1; then
+    printf 'gsettings no está disponible; no se puede configurar Cinnamon para Plank.\n' >&2
+    exit 1
+fi
+
+if ! command -v python3 >/dev/null 2>&1; then
+    printf 'python3 no está disponible; no se puede actualizar la configuración de Cinnamon.\n' >&2
+    exit 1
+fi
+
+if ! gsettings get org.cinnamon panels-enabled >/dev/null 2>&1; then
+    printf 'No se pudo consultar la configuración de Cinnamon (¿sesión sin DBus?).\n' >&2
+    exit 0
+fi
+
+python3 - <<'PY'
+import ast
+import re
+import subprocess
+
+
+def read_strings(schema, key):
+    result = subprocess.run(
+        ["gsettings", "get", schema, key],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    output = result.stdout.strip()
+    values = [] if output == "@as []" else ast.literal_eval(output)
+    if not isinstance(values, list) or not all(isinstance(value, str) for value in values):
+        raise ValueError(f"{schema} {key} no contiene una lista de cadenas")
+    return values
+
+
+def write_strings(schema, key, values):
+    encoded = "[" + ", ".join(
+        "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
+        for value in values
+    ) + "]"
+    subprocess.run(["gsettings", "set", schema, key, encoded], check=True)
+
+
+panel_schema = "org.cinnamon"
+panel_key = "panels-enabled"
+panels = read_strings(panel_schema, panel_key)
+top_panels = [
+    re.sub(r":bottom$", ":top", panel) if re.fullmatch(r"\d+:\d+:bottom", panel) else panel
+    for panel in panels
+]
+if top_panels != panels:
+    write_strings(panel_schema, panel_key, top_panels)
+    print("Paneles inferiores de Cinnamon movidos arriba.")
+
+binding_schema = "org.cinnamon.desktop.keybindings.wm"
+binding_key = "close"
+bindings = read_strings(binding_schema, binding_key)
+close_binding = "<Primary><Alt>w"
+if close_binding not in bindings:
+    bindings.append(close_binding)
+    write_strings(binding_schema, binding_key, bindings)
+    print("Atajo Ctrl+Alt+W añadido para cerrar ventanas.")
+PY
+{{- end -}}

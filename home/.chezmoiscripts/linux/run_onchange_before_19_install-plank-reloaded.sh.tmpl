@@ -1,0 +1,39 @@
+{{- if and (eq .chezmoi.os "linux") (not .ephemeral) (not .is_headless) .is_ubuntu_like (hasKey .chezmoi.osRelease "ubuntuCodename") (eq .chezmoi.osRelease.ubuntuCodename "noble") (eq (output "sh" "-c" "command -v cinnamon >/dev/null 2>&1 && echo yes || echo no" | trim) "yes") -}}
+#!/usr/bin/env bash
+
+set -eufo pipefail
+
+KEY_URL="https://zquestz.github.io/ppa/ubuntu/KEY.gpg"
+KEYRING="/usr/share/keyrings/zquestz-archive-keyring.gpg"
+SOURCE_FILE="/etc/apt/sources.list.d/zquestz.list"
+
+for tool in curl gpg; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        printf 'Falta %s; no se puede instalar Plank Reloaded.\n' "$tool" >&2
+        exit 1
+    fi
+done
+
+run_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    elif [ -n "${SUDO_ASKPASS:-}" ]; then
+        sudo -A "$@"
+    else
+        sudo "$@"
+    fi
+}
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+curl -fsSL "$KEY_URL" -o "$tmp/KEY.gpg"
+gpg --batch --yes --dearmor --output "$tmp/zquestz-archive-keyring.gpg" "$tmp/KEY.gpg"
+printf '%s\n' 'deb [signed-by=/usr/share/keyrings/zquestz-archive-keyring.gpg] https://zquestz.github.io/ppa/ubuntu ./' > "$tmp/zquestz.list"
+
+run_root install -d -m 0755 /usr/share/keyrings
+run_root install -m 0644 "$tmp/zquestz-archive-keyring.gpg" "$KEYRING"
+run_root install -m 0644 "$tmp/zquestz.list" "$SOURCE_FILE"
+run_root apt-get update
+run_root apt-get install -y plank-reloaded
+{{- end -}}

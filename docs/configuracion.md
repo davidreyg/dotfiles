@@ -31,9 +31,9 @@ El template está dividido en nueve secciones comentadas:
 | `machine_type` | string | `personal`, `work`, `ephemeral` | Documentación, decisiones futuras |
 | `personal` | bool | `machine_type == "personal"` | Reservado para secretos personales |
 | `work` | bool | `machine_type == "work"` | Reservado para configuración laboral |
-| `is_headless` | bool | detectado / forzado | `xclip`, fuentes, Albert, fnkeys |
+| `is_headless` | bool | detectado / forzado | `xclip`, fuentes, Albert, Plank Reloaded, fnkeys |
 | `ephemeral` | bool | detectado | externals, scripts de GUI, `chsh` |
-| `is_ubuntu_like` | bool | Ubuntu y derivadas | externals, `btop`, Albert |
+| `is_ubuntu_like` | bool | Ubuntu y derivadas | externals, `btop`, Albert, Plank Reloaded (Noble) |
 | `is_apt_based` | bool | Ubuntu + Debian + Raspbian | script de paquetes `apt` |
 | `osid` | string | `linux-linuxmint`, `darwin`, … | Diagnóstico y gating |
 | `hostname` | string | hostname efectivo | Diagnóstico |

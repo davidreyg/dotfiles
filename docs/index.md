@@ -46,6 +46,7 @@ La documentación es **modular**: cada funcionalidad tiene su propia página en
 | [Claude Cursors](features/claude-cursors.md) | Estable | Tema de cursores animado instalado y activado en Cinnamon/GNOME. |
 | [Transparent panels](features/cinnamon-transparent-panels.md) | Estable | Extensión de Cinnamon que hace transparentes los paneles sin ventanas maximizadas. |
 | [QEMU/KVM](features/qemu-kvm.md) | Estable | Virtualización x86_64 con QEMU, libvirt y Virtual Machine Manager. |
+| [Plank Reloaded](features/plank-reloaded.md) | Estable | Dock para Cinnamon; mueve los paneles inferiores arriba y configura Ctrl+Alt+W para cerrar ventanas. |
 
 ## Cómo se publica
 
