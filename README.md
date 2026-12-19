@@ -27,8 +27,9 @@ chezmoi init --apply davidreyg/dotfiles
 
 Al terminar, `exec zsh` para cargar el shell y los plugins.
 
-Durante el `init` se pregunta el tipo de máquina (`personal`/`work`); el modo headless se detecta
-solo. Después se instalan paquetes, binarios, fuentes y el shell.
+Durante el `init` se pregunta el tipo de máquina (`personal`/`work`); el modo headless y los
+entornos efímeros se detectan solos. Para ver qué se instala exactamente en cada perfil, consulta la
+[matriz de perfiles](docs/configuracion.md#qué-se-instala-según-el-perfil).
 
 > Para revisar antes de aplicar: `chezmoi init davidreyg/dotfiles`, `chezmoi diff` y
 > `chezmoi apply --dry-run --verbose`.

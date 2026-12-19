@@ -28,19 +28,60 @@ El template está dividido en nueve secciones comentadas:
 
 | Variable | Tipo | Valores | Consumidores |
 | --- | --- | --- | --- |
-| `machine_type` | string | `personal`, `work`, `ephemeral` | Documentación, decisiones futuras |
-| `personal` | bool | `machine_type == "personal"` | Reservado para secretos personales |
-| `work` | bool | `machine_type == "work"` | Reservado para configuración laboral |
-| `is_headless` | bool | detectado / forzado | `xclip`, fuentes, Ulauncher, limpieza Plank, Mint-Dock, VS Code, fnkeys |
-| `ephemeral` | bool | detectado | externals, scripts de GUI, `chsh` |
-| `is_ubuntu_like` | bool | Ubuntu y derivadas | externals, `btop`, Flatpak/Remmina/NormCap, VS Code |
-| `is_apt_based` | bool | Ubuntu + Debian + Raspbian | paquetes `apt`, Docker, QEMU/KVM, Ulauncher, limpieza Plank |
+| `machine_type` | string | `personal`, `work`, `ephemeral` | Deriva `personal` y `work`; diagnóstico |
+| `personal` | bool | `machine_type == "personal"` | VPN Hospital de Huaycán (`before_22`, `after_88`) y aliases `vpn-*` en `~/.zshrc` |
+| `work` | bool | `machine_type == "work"` | Reservado para configuración exclusiva laboral (omite la VPN personal) |
+| `is_headless` | bool | detectado / forzado | `xclip`, `flatpak`, `virt-manager`, fuentes, Ulauncher, Remmina, NormCap, Stremio, limpieza Plank, VS Code, Brave, temas/cursores, extensiones Cinnamon, fnkeys |
+| `ephemeral` | bool | detectado | Externals, Docker, QEMU/KVM, VPN, `setup-lan-bridge`, `mise/config.toml`, scripts de GUI, `chsh` |
+| `is_ubuntu_like` | bool | Ubuntu y derivadas | Externals CLI (`age`, `rbw`, `eza`, `mise`, `zinit`), `mise/config.toml`, `btop`, `flatpak`, Remmina, NormCap, Stremio, VS Code |
+| `is_apt_based` | bool | Ubuntu + Debian + Raspbian | Paquetes `apt`, Docker, QEMU/KVM, Ulauncher, limpieza Plank, Brave, VPN Huaycán |
 | `osid` | string | `linux-linuxmint`, `darwin`, … | Diagnóstico y gating |
 | `hostname` | string | hostname efectivo | Diagnóstico |
 | `email` | string | correo | `[data]` (el `.gitconfig` lo tiene fijo) |
 
-> `personal` y `work` hoy no cambian el contenido aplicado; existen para que futuras features (por
-> ejemplo, correo o claves distintas) no tengan que volver a tocar la detección.
+> La diferencia práctica actual entre `personal` y `work` es la **VPN del Hospital de Huaycán**
+> (strongSwan/`swanctl`, `docker-snat.sh` y los aliases `vpn-*` en `~/.zshrc`), que solo se instala
+> y configura en `personal`. Todo lo demás se comparte entre ambos perfiles.
+
+## Qué se instala según el perfil
+
+Esta matriz resume qué se aplica en una máquina **Ubuntu / Linux Mint (`amd64`)** según el perfil
+elegido (`personal`, `work`, `ephemeral`) y si tiene entorno gráfico (`is_headless`).
+
+| Componente | `personal` (escritorio) | `work` (escritorio) | `personal` / `work` (headless / WSL) | `ephemeral` (CI / contenedor) |
+| --- | --- | --- | --- | --- |
+| Archivos base (`~/.zshrc`, `~/.gitconfig`, Starship, Zsh plugins, `rbw/config.json`) | Sí | Sí | Sí | Sí |
+| `setup-lan-bridge` y `mise/config.toml` | Sí | Sí | Sí | No |
+| Paquetes APT base (`bat`, `fzf`, `ripgrep`, `zsh`, …) + `btop` | Sí | Sí | Sí | Sí |
+| Paquetes APT de GUI (`xclip`, `flatpak`) | Sí | Sí | No | No |
+| Externals CLI (`age`, `rbw`, `eza`, `mise`, `zinit`) + completados `mise` | Sí | Sí | Sí | No |
+| Starship (`~/.local/bin/starship`) | Sí | Sí | Sí | Sí |
+| Docker Engine + Compose | Sí | Sí | Sí | No |
+| QEMU/KVM + libvirt (`virsh`, `virt-install`) | Sí + `virt-manager` | Sí + `virt-manager` | Sí (sin `virt-manager`) | No |
+| **VPN Hospital de Huaycán** (strongSwan + config desde `rbw` + aliases `vpn-*`) | **Sí** | **No** | **Sí en `personal`** / No en `work` | No |
+| Apps GUI APT (Ulauncher, Brave, VS Code, limpieza Plank) | Sí | Sí | No | No |
+| Apps GUI Flatpak (Remmina + autostart, NormCap, Stremio) | Sí | Sí | No | No |
+| Fuentes MesloLGS NF + config GNOME Terminal | Sí | Sí | No | No |
+| Temas y cursores (Tela Circle, Agata GTK, Claude Cursors) | Sí | Sí | No | No |
+| Extensiones Cinnamon (Transparent panels, Mint-Dock)[^cinnamon] | Sí | Sí | No | No |
+| Fix teclado Apple (`fnmode=2`) | Sí | Sí | No | No |
+| Cambio de shell a Zsh (`chsh`) | Sí (con TTY) | Sí (con TTY) | Sí (con TTY) | No |
+
+[^cinnamon]: Solo si el comando `cinnamon` está instalado en el sistema (por ejemplo, Linux Mint Cinnamon).
+
+### Variaciones por distro y sistema operativo
+
+Además del perfil y del modo headless, la plataforma filtra qué bloques corren:
+
+| Plataforma | Diferencias respecto a Ubuntu / Linux Mint |
+| --- | --- |
+| **Debian / Raspbian** (`is_apt_based`, no `is_ubuntu_like`) | Instala paquetes APT base, Docker, QEMU/KVM (solo `amd64`), VPN (en `personal`), Ulauncher, Brave, Starship y temas/fuentes si hay GUI. **Omite** externals CLI (`age`, `rbw`, `eza`, `mise`, `zinit`), `mise/config.toml`, `btop`, `flatpak`, Remmina, NormCap, VS Code y Stremio. |
+| **Otros Linux** (Arch, Fedora, …) | Aplica archivos base, `setup-lan-bridge`, Starship, `chsh` y, si hay GUI, fuentes, temas/cursores, extensiones Cinnamon (si existe) y fix de teclado Apple. **Omite** scripts de APT, Flatpak y externals CLI. |
+| **macOS** (`darwin`) | Aplica solo archivos base (`~/.zshrc`, `~/.gitconfig`, Starship, Zsh plugins, `rbw/config.json`) y fuentes MesloLGS NF en `~/Library/Fonts` (si no es headless/efímero). No ejecuta ningún script de `.chezmoiscripts/linux/`. |
+| **Windows nativo** | Se marca automáticamente como `ephemeral = true` (solo archivos base). Usa WSL para el soporte completo en headless. |
+
+> Para el detalle exacto de cada paquete, script y external, consulta
+> [Paquetes y externals](paquetes-y-externals.md).
 
 ## Tipo de máquina
 

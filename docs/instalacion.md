@@ -80,8 +80,9 @@ Durante la ejecución ocurre lo siguiente:
 9. Descarga las fuentes MesloLGS NF (solo con GUI).
 10. Pregunta si quieres cambiar el shell por defecto a `/usr/bin/zsh` (solo con TTY).
 
-> El modo headless se detecta automáticamente; no se pregunta. Detalles en
-> [Configuración](configuracion.md#detección-de-headless).
+> El modo headless se detecta automáticamente; no se pregunta. Para ver en detalle qué se instala en
+> cada perfil (`personal`, `work`, `headless`, `ephemeral` o según distro/SO), consulta la matriz en
+> [Configuración y perfiles](configuracion.md#qué-se-instala-según-el-perfil).
 
 ### Instalación sin interacción
 

@@ -21,7 +21,7 @@ La documentación es **modular**: cada funcionalidad tiene su propia página en
 | --- | --- |
 | [Instalación](instalacion.md) | Requisitos, instalación paso a paso, primer `apply`, verificación. |
 | [Arquitectura](arquitectura.md) | Cómo funciona chezmoi aquí, estructura del repo, fases de ejecución. |
-| [Configuración y perfiles](configuracion.md) | Variables de `[data]`, prompts, detección de headless y efímeros. |
+| [Configuración y perfiles](configuracion.md) | Variables de `[data]`, matriz de qué se instala por perfil (`personal`, `work`, `headless`, `ephemeral`) y detección automática. |
 | [Paquetes y externals](paquetes-y-externals.md) | Qué instala cada script, binarios descargados y cómo añadir más. |
 | [Secretos y SSH](secretos-y-ssh.md) | rbw, Bitwarden, agente SSH y verificación con GitHub. |
 | [Solución de problemas](troubleshooting.md) | Diagnóstico y solución de problemas conocidos. |
