@@ -51,33 +51,72 @@ trap 'rm -rf "$tmp"' EXIT
 
 cat > "$tmp/docker-snat.sh" <<'EOF'
 #!/bin/bash
+# shellcheck disable=SC2154
 VPN_SUBNET="172.16.0.0/12"
 DOCKER_SUBNET="172.30.0.0/24"
+VPN_IFACE="xfrm-huaycan"
+VPN_IF_ID="42"
+VPN_DNS_DOMAIN="~hospitalhuaycan.gob.pe"
+VPN_DNS_SERVERS=("172.16.1.14" "172.16.1.4")
 
 case "$PLUTO_VERB" in
   up-client)
-    # 1. Enrutar tráfico del contenedor hacia la tabla 220 de strongSwan
+    # 0. Crear interfaz XFRM dedicada para el túnel y Split-DNS
+    if ! ip link show "$VPN_IFACE" >/dev/null 2>&1; then
+      ip link add "$VPN_IFACE" type xfrm if_id "$VPN_IF_ID"
+    fi
+    ip link set "$VPN_IFACE" up
+    if [ -n "${PLUTO_MY_SOURCEIP:-}" ]; then
+      ip addr replace "${PLUTO_MY_SOURCEIP}/32" dev "$VPN_IFACE"
+    fi
+    if [ -n "${PLUTO_PEER_CLIENT:-}" ] && [ -n "${PLUTO_MY_SOURCEIP:-}" ]; then
+      ip route replace "$PLUTO_PEER_CLIENT" dev "$VPN_IFACE" src "$PLUTO_MY_SOURCEIP" table 220
+      ip route replace "$PLUTO_PEER_CLIENT" dev "$VPN_IFACE" src "$PLUTO_MY_SOURCEIP"
+    fi
+
+    # 1. Configurar Split-DNS en systemd-resolved solo para el dominio del hospital
+    if command -v resolvectl >/dev/null 2>&1 &&
+      command -v systemctl >/dev/null 2>&1 &&
+      systemctl is-active --quiet systemd-resolved; then
+      resolvectl dns "$VPN_IFACE" "${VPN_DNS_SERVERS[@]}" || true
+      resolvectl domain "$VPN_IFACE" "$VPN_DNS_DOMAIN" || true
+      resolvectl default-route "$VPN_IFACE" false || true
+      resolvectl dnssec "$VPN_IFACE" no || true
+      resolvectl flush-caches 2>/dev/null || true
+    fi
+
+    # 2. Enrutar tráfico del contenedor hacia la tabla 220 de strongSwan
     ip rule del from "$DOCKER_SUBNET" to "$VPN_SUBNET" lookup 220 2>/dev/null || true
     ip rule add from "$DOCKER_SUBNET" to "$VPN_SUBNET" lookup 220 priority 100
 
-    # 2. Enmascarar IP del contenedor con la IP virtual de la VPN (Posición 1)
+    # 3. Enmascarar IP del contenedor con la IP virtual de la VPN (Posición 1)
     iptables -t nat -D POSTROUTING -s "$DOCKER_SUBNET" -d "$VPN_SUBNET" -j SNAT --to-source "$PLUTO_MY_SOURCEIP" 2>/dev/null || true
     iptables -t nat -I POSTROUTING 1 -s "$DOCKER_SUBNET" -d "$VPN_SUBNET" -j SNAT --to-source "$PLUTO_MY_SOURCEIP"
 
-    # 3. Permitir el paso de paquetes (FORWARD)
+    # 4. Permitir el paso de paquetes (FORWARD)
     iptables -C FORWARD -s "$DOCKER_SUBNET" -d "$VPN_SUBNET" -j ACCEPT 2>/dev/null || \
     iptables -I FORWARD 1 -s "$DOCKER_SUBNET" -d "$VPN_SUBNET" -j ACCEPT
 
     iptables -C FORWARD -d "$DOCKER_SUBNET" -s "$VPN_SUBNET" -m state --state RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || \
     iptables -I FORWARD 1 -d "$DOCKER_SUBNET" -s "$VPN_SUBNET" -m state --state RELATED,ESTABLISHED -j ACCEPT
 
-    # 4. Ajustar MSS para evitar bloqueos en conexiones HTTPS
+    # 5. Ajustar MSS para evitar bloqueos en conexiones HTTPS
     iptables -t mangle -C FORWARD -p tcp --tcp-flags SYN,RST SYN -d "$VPN_SUBNET" -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || \
     iptables -t mangle -I FORWARD 1 -p tcp --tcp-flags SYN,RST SYN -d "$VPN_SUBNET" -j TCPMSS --clamp-mss-to-pmtu
     ;;
 
   down-client)
-    # Limpiar reglas al desconectar la VPN
+    # Limpiar Split-DNS, interfaz XFRM y reglas al desconectar la VPN
+    if command -v resolvectl >/dev/null 2>&1; then
+      resolvectl revert "$VPN_IFACE" 2>/dev/null || true
+      resolvectl flush-caches 2>/dev/null || true
+    fi
+    if [ -n "${PLUTO_PEER_CLIENT:-}" ]; then
+      ip route del "$PLUTO_PEER_CLIENT" dev "$VPN_IFACE" table 220 2>/dev/null || true
+      ip route del "$PLUTO_PEER_CLIENT" dev "$VPN_IFACE" 2>/dev/null || true
+    fi
+    ip link del "$VPN_IFACE" 2>/dev/null || true
+
     ip rule del from "$DOCKER_SUBNET" to "$VPN_SUBNET" lookup 220 2>/dev/null || true
     iptables -t nat -D POSTROUTING -s "$DOCKER_SUBNET" -d "$VPN_SUBNET" -j SNAT --to-source "$PLUTO_MY_SOURCEIP" 2>/dev/null || true
     iptables -D FORWARD -s "$DOCKER_SUBNET" -d "$VPN_SUBNET" -j ACCEPT 2>/dev/null || true

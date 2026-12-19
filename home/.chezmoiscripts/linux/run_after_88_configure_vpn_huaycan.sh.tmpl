@@ -133,6 +133,8 @@ template = """connections {
             net {
                 remote_ts = __REMOTE_TS__
                 esp_proposals = aes128-sha1-modp1536,aes256-sha1-modp1536
+                if_id_in = 42
+                if_id_out = 42
                 dpd_action = restart
                 start_action = none
                 updown = /etc/strongswan.d/docker-snat.sh

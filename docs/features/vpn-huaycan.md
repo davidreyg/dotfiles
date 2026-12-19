@@ -11,9 +11,11 @@ render_with_liquid: false
 ## Qué hace
 
 Instala **strongSwan** (`swanctl`), despliega el script `updown` `/etc/strongswan.d/docker-snat.sh`
-(para que los contenedores Docker en `172.30.0.0/24` puedan acceder a la subred interna de la VPN) y
-genera `/etc/swanctl/conf.d/forticlient_vpn.conf` con permisos `0600` leyendo las credenciales desde
-Bitwarden mediante [`rbw`](rbw.md), sin almacenar secretos en el repositorio.
+(que crea la interfaz XFRM dedicada `xfrm-huaycan` con `if_id 42`, configura **Split-DNS** en
+`systemd-resolved` para `~hospitalhuaycan.gob.pe` hacia `172.16.1.14` y `172.16.1.4` sin depender de
+Pi-hole, y aplica SNAT para que los contenedores Docker en `172.30.0.0/24` accedan a la subred de la
+VPN) y genera `/etc/swanctl/conf.d/forticlient_vpn.conf` con permisos `0600` leyendo las credenciales
+desde Bitwarden mediante [`rbw`](rbw.md), sin almacenar secretos en el repositorio.
 
 Además añade alias en Zsh para levantar, cerrar y consultar la conexión.
 
@@ -27,8 +29,8 @@ Además añade alias en Zsh para levantar, cerrar y consultar la conexión.
 
 | Archivo | Rol |
 | --- | --- |
-| `home/.chezmoiscripts/linux/run_onchange_before_22_install_vpn_huaycan.sh.tmpl` | Instala `strongswan`, `strongswan-swanctl` e `iptables`, habilita `strongswan-starter.service` y despliega `/etc/strongswan.d/docker-snat.sh`. |
-| `home/.chezmoiscripts/linux/run_after_88_configure_vpn_huaycan.sh.tmpl` | Lee el ítem `VPN Hospital Huaycan` de `rbw`, genera `/etc/swanctl/conf.d/forticlient_vpn.conf` (`0600`) y ejecuta `swanctl --load-all`. |
+| `home/.chezmoiscripts/linux/run_onchange_before_22_install_vpn_huaycan.sh.tmpl` | Instala `strongswan`, `strongswan-swanctl` e `iptables`, habilita `strongswan-starter.service` y despliega `/etc/strongswan.d/docker-snat.sh` (interfaz `xfrm-huaycan`, Split-DNS con `resolvectl` y SNAT Docker). |
+| `home/.chezmoiscripts/linux/run_after_88_configure_vpn_huaycan.sh.tmpl` | Lee el ítem `VPN Hospital Huaycan` de `rbw`, genera `/etc/swanctl/conf.d/forticlient_vpn.conf` (`0600`, con `if_id_in`/`if_id_out = 42`) y ejecuta `swanctl --load-all`. |
 | `home/dot_zshrc.tmpl` | Define los alias `vpn-huaycan-up`/`down`/`status` y `vpn-up`/`down`/`status` en máquinas personales Linux. |
 
 ## Variables y condiciones
@@ -79,6 +81,9 @@ También están disponibles las variantes explícitas `vpn-huaycan-up`, `vpn-hua
 ```bash
 sudo stat -c '%a %U:%G %n' /etc/swanctl/conf.d/forticlient_vpn.conf /etc/strongswan.d/docker-snat.sh
 sudo swanctl --list-conns
+# Con la VPN levantada (vpn-up):
+ip link show xfrm-huaycan
+resolvectl status xfrm-huaycan
 ```
 
 Resultado esperado:
@@ -86,6 +91,7 @@ Resultado esperado:
 - `/etc/swanctl/conf.d/forticlient_vpn.conf` con permisos `600 root:root`.
 - `/etc/strongswan.d/docker-snat.sh` con permisos `755 root:root`.
 - `swanctl --list-conns` muestra la conexión `fortivpn` con el hijo `net`.
+- Al hacer `vpn-up`, existe la interfaz `xfrm-huaycan` y `resolvectl status xfrm-huaycan` muestra `~hospitalhuaycan.gob.pe`, `DefaultRoute: no` y los DNS `172.16.1.14` / `172.16.1.4`.
 
 ## Desactivar o eliminar
 
@@ -110,5 +116,9 @@ Resultado esperado:
 - **Sin secretos en git**: el archivo de strongSwan se renderiza en un directorio temporal `0700`
   con `rbw get --raw` y se instala con `0600` (`root:root`), sin exponer las credenciales en
   argumentos de procesos ni en el repositorio.
-- **Limpieza completa en `down-client`**: `docker-snat.sh` limpia tanto `ip rule` y `SNAT` como las
-  reglas `FORWARD` y `TCPMSS` al cerrar la VPN.
+- **Interfaz XFRM + Split-DNS sin conflicto con Pi-hole**: strongSwan vincula el child SA `net` a la
+  interfaz XFRM `xfrm-huaycan` (`if_id 42`) para que `systemd-resolved` enrute exclusivamente
+  `~hospitalhuaycan.gob.pe` hacia `172.16.1.14` y `172.16.1.4` con `DefaultRoute=no` y `DNSSEC=no`.
+  Así funciona en máquinas sin Pi-hole y convive sin solaparse con un Pi-hole local o en la LAN.
+- **Limpieza completa en `down-client`**: `docker-snat.sh` revierte `resolvectl`, elimina las rutas y
+  la interfaz `xfrm-huaycan`, y limpia `ip rule`, `SNAT`, `FORWARD` y `TCPMSS` al cerrar la VPN.
