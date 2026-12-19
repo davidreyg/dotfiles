@@ -31,9 +31,9 @@ El template está dividido en nueve secciones comentadas:
 | `machine_type` | string | `personal`, `work`, `ephemeral` | Deriva `personal` y `work`; diagnóstico |
 | `personal` | bool | `machine_type == "personal"` | VPN Hospital de Huaycán (`before_22`, `after_88`) y aliases `vpn-*` en `~/.zshrc` |
 | `work` | bool | `machine_type == "work"` | Reservado para configuración exclusiva laboral (omite la VPN personal) |
-| `is_headless` | bool | detectado / forzado | `xclip`, `flatpak`, `virt-manager`, fuentes, Ulauncher, Remmina, NormCap, Stremio, limpieza Plank, VS Code, Brave, temas/cursores, extensiones Cinnamon, fnkeys |
+| `is_headless` | bool | detectado / forzado | `xclip`, `flatpak`, `virt-manager`, fuentes, Ulauncher, Remmina, NormCap, Stremio, JetBrains Toolbox, limpieza Plank, VS Code, Brave, temas/cursores, extensiones Cinnamon, fnkeys |
 | `ephemeral` | bool | detectado | Externals, Docker, QEMU/KVM, VPN, `setup-lan-bridge`, `mise/config.toml`, scripts de GUI, `chsh` |
-| `is_ubuntu_like` | bool | Ubuntu y derivadas | Externals CLI (`age`, `rbw`, `eza`, `mise`, `zinit`), `mise/config.toml`, `btop`, `flatpak`, Remmina, NormCap, Stremio, VS Code |
+| `is_ubuntu_like` | bool | Ubuntu y derivadas | Externals CLI (`age`, `rbw`, `eza`, `mise`, `zinit`), `mise/config.toml`, `btop`, `flatpak`, Remmina, NormCap, Stremio, VS Code, JetBrains Toolbox |
 | `is_apt_based` | bool | Ubuntu + Debian + Raspbian | Paquetes `apt`, Docker, QEMU/KVM, Ulauncher, limpieza Plank, Brave, VPN Huaycán |
 | `osid` | string | `linux-linuxmint`, `darwin`, … | Diagnóstico y gating |
 | `hostname` | string | hostname efectivo | Diagnóstico |
@@ -61,6 +61,7 @@ elegido (`personal`, `work`, `ephemeral`) y si tiene entorno gráfico (`is_headl
 | **VPN Hospital de Huaycán** (strongSwan + config desde `rbw` + aliases `vpn-*`) | **Sí** | **No** | **Sí en `personal`** / No en `work` | No |
 | Apps GUI APT (Ulauncher, Brave, VS Code, limpieza Plank) | Sí | Sí | No | No |
 | Apps GUI Flatpak (Remmina + autostart, NormCap, Stremio) | Sí | Sí | No | No |
+| JetBrains Toolbox (`.tar.gz` oficial en `~/.local/share/JetBrains/Toolbox` + `.desktop`) | Sí | Sí | No | No |
 | Fuentes MesloLGS NF + config GNOME Terminal | Sí | Sí | No | No |
 | Temas y cursores (Tela Circle, Agata GTK, Claude Cursors) | Sí | Sí | No | No |
 | Extensiones Cinnamon (Transparent panels, Mint-Dock)[^cinnamon] | Sí | Sí | No | No |

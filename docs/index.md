@@ -53,6 +53,7 @@ La documentación es **modular**: cada funcionalidad tiene su propia página en
 | [Brave Browser](features/brave.md) | Estable | Navegador instalado desde el repositorio APT oficial DEB822. |
 | [Stremio](features/stremio.md) | Estable | Aplicación de streaming instalada por usuario desde Flathub. |
 | [GitHub y GitLab CLI (gh / glab)](features/git-clis.md) | Estable | Clientes CLI oficiales `gh` y `glab` gestionados con `mise` + autocompletados de Zsh. |
+| [JetBrains Toolbox](features/jetbrains-toolbox.md) | Estable | Gestor oficial de IDEs de JetBrains instalado en `~/.local/share/JetBrains/Toolbox/` con acceso `.desktop` (sin autostart forzado). |
 
 ## Cómo se publica
 
