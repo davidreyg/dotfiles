@@ -50,6 +50,8 @@ La documentación es **modular**: cada funcionalidad tiene su propia página en
 | [Visual Studio Code](features/vscode.md) | Estable | Editor instalado y actualizado desde el repositorio APT oficial de Microsoft. |
 | [VPN Hospital de Huaycán](features/vpn-huaycan.md) | Estable | strongSwan/`swanctl`, `docker-snat.sh` y credenciales desde `rbw` (solo `personal`). |
 | [Bridge LAN (KVM)](features/lan-bridge.md) | Estable | Comando configurable `setup-lan-bridge` para crear `br0` + esclava Ethernet + red en `libvirt`. |
+| [Brave Browser](features/brave.md) | Estable | Navegador instalado desde el repositorio APT oficial DEB822. |
+| [Stremio](features/stremio.md) | Estable | Aplicación de streaming instalada por usuario desde Flathub. |
 
 ## Cómo se publica
 

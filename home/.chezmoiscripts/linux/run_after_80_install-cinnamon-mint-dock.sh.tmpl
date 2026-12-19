@@ -177,16 +177,21 @@ try:
         write_strings("org.cinnamon", "panels-enabled", top_panels)
         print("Paneles inferiores de Cinnamon movidos arriba.")
 
-    # Quitar el applet de lista de ventanas para no duplicar las apps del dock.
+    # Quitar el applet de lista de ventanas para no duplicar las apps del dock
+    # y centrar el reloj/calendario en el panel superior.
     applets = read_strings("org.cinnamon", "enabled-applets")
     window_list_id = "grouped-window-list@cinnamon.org"
-    remaining_applets = [
-        applet for applet in applets
-        if f":{window_list_id}:" not in applet
-    ]
-    if remaining_applets != applets:
-        write_strings("org.cinnamon", "enabled-applets", remaining_applets)
-        print("Applet de lista de ventanas de Cinnamon quitado del panel.")
+    updated_applets = []
+    for applet in applets:
+        if f":{window_list_id}:" in applet:
+            continue
+        match = re.fullmatch(r"(panel\d+):(left|center|right):\d+:(calendar@cinnamon\.org(?::\d+)?)", applet)
+        if match and match.group(2) != "center":
+            applet = f"{match.group(1)}:center:0:{match.group(3)}"
+        updated_applets.append(applet)
+    if updated_applets != applets:
+        write_strings("org.cinnamon", "enabled-applets", updated_applets)
+        print("Applets del panel de Cinnamon actualizados (sin lista de ventanas y reloj centrado).")
 
     # Mantener el atajo Ctrl+Alt+W para cerrar ventanas sin reemplazar existentes.
     bindings = read_strings("org.cinnamon.desktop.keybindings.wm", "close")

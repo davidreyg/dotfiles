@@ -1,0 +1,6 @@
+[tools]
+bun = "latest"
+java = "zulu-8"
+maven = "latest"
+node = "26.12.1"
+uv = "latest"

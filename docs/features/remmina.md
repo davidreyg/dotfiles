@@ -24,6 +24,7 @@ Instala [Remmina](https://remmina.org/), un cliente gráfico de escritorio remot
 | --- | --- |
 | `home/.chezmoiscripts/linux/run_onchange_before_10_install-packages.sh.tmpl` | Instala Flatpak en escritorios Ubuntu-like. |
 | `home/.chezmoiscripts/linux/run_onchange_before_17_install_remmina.sh.tmpl` | Configura Flathub e instala Remmina. |
+| `home/dot_config/autostart/remmina-applet.desktop` | Inicia el applet de Remmina en la bandeja al arrancar sesión (`flatpak run org.remmina.Remmina -i`), condicionado vía `.chezmoiignore`. |
 
 ## Variables y condiciones
 

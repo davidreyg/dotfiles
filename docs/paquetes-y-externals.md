@@ -152,6 +152,23 @@ Configura el repositorio APT oficial de Microsoft con una clave dedicada en `Sig
 
 Detalle completo en [Visual Studio Code](features/vscode.md).
 
+### Brave Browser — `run_onchange_before_21_install_brave.sh.tmpl`
+
+Configura el repositorio APT oficial DEB822 de Brave con clave firmada en
+`/usr/share/keyrings/brave-browser-archive-keyring.gpg` e instala `brave-browser`.
+
+- Solo Linux basado en `apt` con escritorio (no efímero ni headless).
+
+Detalle completo en [Brave Browser](features/brave.md).
+
+### Stremio — `run_onchange_before_23_install_stremio.sh.tmpl`
+
+Instala `com.stremio.Stremio` desde Flathub en ámbito de usuario.
+
+- Solo Linux Ubuntu-like, no headless y no efímero.
+
+Detalle completo en [Stremio](features/stremio.md).
+
 ### VPN Hospital de Huaycán — `run_onchange_before_22_install_vpn_huaycan.sh.tmpl` y `run_after_88_configure_vpn_huaycan.sh.tmpl`
 
 Instala `strongswan`, `strongswan-swanctl` e `iptables`, habilita `strongswan-starter.service`,
@@ -256,6 +273,15 @@ No instala mise (eso lo hace el external); solo genera el autocompletado de Zsh 
 ```bash
 "$HOME/.local/bin/mise" completion zsh --install
 ```
+
+### Fuentes del sistema y terminal — `run_after_35_configure-fonts.sh.tmpl`
+
+Refresca la caché de `fontconfig` si hace falta y configura `MesloLGS NF 10` como fuente
+monoespaciada del sistema (`org.gnome.desktop.interface monospace-font-name`) y `MesloLGS NF 12` en
+el perfil predeterminado de GNOME Terminal (`use-system-font = false`).
+
+- Solo Linux con escritorio (no efímero y no headless).
+- Si no hay DBus (por ejemplo, `apply` por SSH), avisa y sale con 0.
 
 ### Shell — `run_after_90_change-shell.sh.tmpl`
 

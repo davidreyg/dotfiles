@@ -1,0 +1,43 @@
+{{- if and (eq .chezmoi.os "linux") (not .ephemeral) (not .is_headless) .is_apt_based -}}
+#!/usr/bin/env bash
+
+set -eufo pipefail
+
+KEY_URL="https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg"
+KEYRING="/usr/share/keyrings/brave-browser-archive-keyring.gpg"
+SOURCE_FILE="/etc/apt/sources.list.d/brave-browser-release.sources"
+
+if ! command -v curl >/dev/null 2>&1; then
+    printf 'Falta curl; no se puede instalar Brave Browser.\n' >&2
+    exit 1
+fi
+
+run_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    elif [ -n "${SUDO_ASKPASS:-}" ]; then
+        sudo -A "$@"
+    else
+        sudo "$@"
+    fi
+}
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+curl -fsSL "$KEY_URL" -o "$tmp/brave-browser-archive-keyring.gpg"
+cat > "$tmp/brave-browser-release.sources" <<EOF
+Types: deb
+URIs: https://brave-browser-apt-release.s3.brave.com
+Suites: stable
+Components: main
+Architectures: amd64 arm64
+Signed-By: $KEYRING
+EOF
+
+run_root install -d -m 0755 /usr/share/keyrings
+run_root install -m 0644 "$tmp/brave-browser-archive-keyring.gpg" "$KEYRING"
+run_root install -m 0644 "$tmp/brave-browser-release.sources" "$SOURCE_FILE"
+run_root apt-get update
+run_root apt-get install -y brave-browser
+{{- end -}}

@@ -18,6 +18,7 @@ de los paquetes del sistema.
 | Archivo | Rol |
 | --- | --- |
 | `home/.chezmoiexternal.toml.tmpl` | Descarga el binario |
+| `home/dot_config/mise/config.toml` | Runtimes globales (`bun`, `java zulu-8`, `maven`, `node`, `uv`), omitido fuera de Ubuntu-like/efímeros vía `.chezmoiignore` |
 | `home/.zshrc.tmpl` | Activa mise y añade el `fpath` |
 | `home/.chezmoiscripts/linux/run_after_30_setup_mise.sh` | Genera el autocompletado |
 

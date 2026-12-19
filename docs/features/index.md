@@ -31,6 +31,8 @@ implicados, variables y condiciones, verificación, desactivación y notas de di
 | [Visual Studio Code](vscode.md) | Estable | Editor instalado y actualizado desde el repositorio APT oficial de Microsoft. |
 | [VPN Hospital de Huaycán](vpn-huaycan.md) | Estable | strongSwan/`swanctl`, `docker-snat.sh` y credenciales desde `rbw` (solo `personal`). |
 | [Bridge LAN (KVM)](lan-bridge.md) | Estable | Comando configurable `setup-lan-bridge` para crear `br0` + esclava Ethernet + red en `libvirt`. |
+| [Brave Browser](brave.md) | Estable | Navegador instalado desde el repositorio APT oficial DEB822. |
+| [Stremio](stremio.md) | Estable | Aplicación de streaming instalada por usuario desde Flathub. |
 
 Para añadir una página nueva:
 

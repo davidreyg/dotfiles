@@ -55,10 +55,9 @@ que se pueda retomar sin contexto.
     `panels-enabled` no contiene paneles `bottom` y la lista
     `org.cinnamon.desktop.keybindings.wm close` incluye `<Primary><Alt>w`.
 
-- [ ] **Brave Browser**
-  - Motivación: navegador principal en una máquina nueva.
-  - Implementación: repositorio APT oficial con clave firmada, o snap. Añadir al script de paquetes
-    solo en `not is_headless`.
+- [x] **Brave Browser**
+  - Implementación: script `run_onchange_before_21_install_brave.sh.tmpl` con repositorio APT oficial
+    DEB822 y clave firmada, solo en Linux `is_apt_based` con escritorio.
   - Verificación: `brave-browser --version`.
 
 - [ ] **OpenCode**

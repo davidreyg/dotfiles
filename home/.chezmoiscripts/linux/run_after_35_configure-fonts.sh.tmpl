@@ -1,0 +1,60 @@
+{{- if and (eq .chezmoi.os "linux") (not .ephemeral) (not .is_headless) -}}
+#!/usr/bin/env bash
+
+set -eufo pipefail
+
+# Configura MesloLGS NF como fuente monoespaciada por defecto del sistema
+# (Cinnamon/GNOME) y como fuente del perfil predeterminado de GNOME Terminal.
+
+FONT_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/fonts"
+SYSTEM_MONO_FONT="MesloLGS NF 10"
+TERMINAL_FONT="MesloLGS NF 12"
+
+if [ ! -f "$FONT_DIR/MesloLGS NF Regular.ttf" ]; then
+    printf 'No se encontró MesloLGS NF en %s; se omite la configuración de fuentes.\n' "$FONT_DIR" >&2
+    exit 0
+fi
+
+# Refresca la caché de fontconfig solo si MesloLGS NF aún no está indexada.
+if command -v fc-list >/dev/null 2>&1 && command -v fc-cache >/dev/null 2>&1; then
+    if ! fc-list : family 2>/dev/null | grep -qxF "MesloLGS NF"; then
+        fc-cache -f "$FONT_DIR" >/dev/null 2>&1 || true
+    fi
+fi
+
+if ! command -v gsettings >/dev/null 2>&1; then
+    printf 'gsettings no está disponible; configura MesloLGS NF manualmente.\n' >&2
+    exit 0
+fi
+
+set_gsetting() {
+    local schema="$1" key="$2" value="$3" current
+
+    current=$(gsettings get "$schema" "$key" 2>/dev/null) || return 0
+    if [ "$current" = "$value" ]; then
+        return 0
+    fi
+
+    if gsettings set "$schema" "$key" "$value" 2>/dev/null; then
+        printf 'Configurado %s %s = %s\n' "$schema" "$key" "$value"
+    else
+        printf 'No se pudo configurar %s %s (¿sesión sin DBus?).\n' "$schema" "$key" >&2
+    fi
+}
+
+# Fuente monoespaciada por defecto del sistema (usada por Cinnamon y GNOME).
+set_gsetting org.gnome.desktop.interface monospace-font-name "'$SYSTEM_MONO_FONT'"
+
+# Fuente del perfil predeterminado de GNOME Terminal.
+if gsettings list-schemas 2>/dev/null | grep -qx 'org.gnome.Terminal.ProfilesList'; then
+    default_profile=$(gsettings get org.gnome.Terminal.ProfilesList default 2>/dev/null || true)
+    default_profile="${default_profile#\'}"
+    default_profile="${default_profile%\'}"
+
+    if [ -n "$default_profile" ]; then
+        profile_schema="org.gnome.Terminal.Legacy.Profile:/org/gnome/terminal/legacy/profiles:/:${default_profile}/"
+        set_gsetting "$profile_schema" use-system-font "false"
+        set_gsetting "$profile_schema" font "'$TERMINAL_FONT'"
+    fi
+fi
+{{- end -}}
