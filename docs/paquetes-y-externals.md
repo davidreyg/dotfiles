@@ -128,19 +128,16 @@ del script base y configura el remoto Flathub del usuario.
 
 Detalle completo en [NormCap](features/normcap.md).
 
-### Plank Reloaded — `run_onchange_before_19_install-plank-reloaded.sh.tmpl`
+### Limpieza de Plank Reloaded — `run_onchange_before_19_remove-plank-reloaded.sh.tmpl`
 
-Instala `plank-reloaded` desde el PPA oficial del proyecto, con un keyring APT dedicado.
+Retira cualquier instalación previa de `plank-reloaded` (reemplazado por Mint-Dock por soporte
+Wayland) junto con su PPA `/etc/apt/sources.list.d/zquestz.list`, su keyring
+`/usr/share/keyrings/zquestz-archive-keyring.gpg` y posibles archivos `.desktop` de autostart.
 
-- Solo Linux Ubuntu-like con base Ubuntu `noble`, Cinnamon instalado y escritorio (no efímero ni
-  headless); cubre Linux Mint 22.x y Ubuntu 24.04.
-- No instala el paquete `plank` del archivo Ubuntu ni desinstala paquetes existentes.
-- `run_after_80_configure-cinnamon-plank.sh.tmpl` mueve los paneles de Cinnamon ubicados abajo a la
-  parte superior, quita `grouped-window-list@cinnamon.org` para evitar mostrar las ventanas también
-  en el panel y añade Ctrl+Alt+W a cerrar ventanas, preservando los demás applets y atajos.
-- Plank Reloaded requiere X11; el script no configura su inicio automático.
+- Solo Linux basado en `apt`, no efímero y no headless.
+- En equipos donde `plank-reloaded` nunca estuvo instalado, sale sin invocar `sudo`.
 
-Detalle completo en [Plank Reloaded](features/plank-reloaded.md).
+Detalle completo en [Mint-Dock](features/cinnamon-mint-dock.md).
 
 ### Visual Studio Code — `run_onchange_before_20_install_vscode.sh.tmpl`
 
@@ -210,6 +207,25 @@ evita repetir la descarga en cada apply.
 - Si no hay DBus (por ejemplo, `apply` por SSH), avisa y sale con 0.
 
 Detalle completo en [Transparent panels](features/cinnamon-transparent-panels.md).
+
+### Dock de Cinnamon (Mint-Dock) — `run_after_80_install-cinnamon-mint-dock.sh.tmpl`
+
+Reemplaza a Plank Reloaded con la extensión nativa **Mint-Dock** (`mint-dock@hilyxx`), compatible
+con Wayland y X11. Descarga el ZIP oficial de Cinnamon Spices (`1.0.1`), lo instala en
+`~/.local/share/cinnamon/extensions/` con sello de versión, compila las traducciones `.po` con
+`msgfmt` si está disponible y configura Cinnamon vía `gsettings`:
+
+- Inicializa o actualiza `~/.config/cinnamon/spices/mint-dock@hilyxx/mint-dock@hilyxx.json` con las
+  preferencias personales (`dock-position = "bottom"`, `click-animation-type = "bounce"`) sin pisar
+  `pinned-apps` ni el resto de ajustes.
+- Añade `mint-dock@hilyxx` a `org.cinnamon enabled-extensions` (así arranca automáticamente en cada
+  inicio de sesión con Cinnamon).
+- Mueve los paneles inferiores arriba, quita `grouped-window-list@cinnamon.org` preservando los
+  demás applets y añade `Ctrl+Alt+W` a cerrar ventanas sin reemplazar atajos existentes.
+- Solo Linux con Cinnamon y escritorio (no efímero y no headless); no requiere Ubuntu Noble ni APT.
+- Si no hay DBus (por ejemplo, `apply` por SSH), avisa y sale con 0.
+
+Detalle completo en [Mint-Dock](features/cinnamon-mint-dock.md).
 
 ### Starship — `run_after_20_install_starship.sh`
 

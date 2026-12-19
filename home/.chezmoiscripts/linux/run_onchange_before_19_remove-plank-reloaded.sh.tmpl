@@ -1,0 +1,50 @@
+{{- if and (eq .chezmoi.os "linux") (not .ephemeral) (not .is_headless) .is_apt_based -}}
+#!/usr/bin/env bash
+
+set -eufo pipefail
+
+PLANK_REPO="/etc/apt/sources.list.d/zquestz.list"
+PLANK_KEY="/usr/share/keyrings/zquestz-archive-keyring.gpg"
+AUTOSTART_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+
+run_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    elif [ -n "${SUDO_ASKPASS:-}" ]; then
+        sudo -A "$@"
+    else
+        sudo "$@"
+    fi
+}
+
+is_pkg_installed() {
+    local status
+    status=$(dpkg-query -W -f='${Status}' "$1" 2>/dev/null || true)
+    [ "$status" = "install ok installed" ]
+}
+
+apt_changed=0
+
+if is_pkg_installed plank-reloaded; then
+    if command -v pkill >/dev/null 2>&1; then
+        pkill -x plank >/dev/null 2>&1 || true
+    fi
+    run_root apt-get purge -y plank-reloaded
+    apt_changed=1
+fi
+
+if [ -e "$PLANK_REPO" ] || [ -e "$PLANK_KEY" ]; then
+    run_root rm -f "$PLANK_REPO" "$PLANK_KEY"
+    apt_changed=1
+fi
+
+for desktop_name in plank.desktop plank-reloaded.desktop; do
+    if [ -e "$AUTOSTART_DIR/$desktop_name" ]; then
+        rm -f "$AUTOSTART_DIR/$desktop_name"
+    fi
+done
+
+if [ "$apt_changed" -eq 1 ]; then
+    run_root apt-get update
+fi
+{{- end -}}

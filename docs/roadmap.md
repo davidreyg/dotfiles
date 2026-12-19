@@ -47,7 +47,7 @@ que se pueda retomar sin contexto.
   - Verificación: `virsh -c qemu:///system list --all` responde y
     `virsh net-list --all` muestra `default` activa con autostart.
 
-- [x] **Plank Reloaded**
+- [x] **Plank Reloaded** *(reemplazado posteriormente por Mint-Dock por soporte Wayland)*
   - Implementación: PPA oficial para Ubuntu Noble/Mint 22.x con Cinnamon y escritorio; mueve los
     paneles inferiores arriba, quita el applet de lista de ventanas y agrega Ctrl+Alt+W a cerrar
     ventanas.
@@ -77,6 +77,16 @@ que se pueda retomar sin contexto.
     `run_after_85_configure-ulauncher.sh.tmpl` habilita el autostart y registra `Ctrl+Space` →
     `ulauncher-toggle` en Cinnamon y GNOME (solo escritorio Linux basado en `apt`).
   - Verificación: `command -v ulauncher ulauncher-toggle wmctrl` y pulsar `Ctrl+Space`.
+
+- [x] **Mint-Dock (reemplazo de Plank Reloaded)**
+  - Implementación: `run_onchange_before_19_remove-plank-reloaded.sh.tmpl` limpia `plank-reloaded`
+    y el PPA `zquestz` si estaban presentes; `run_after_80_install-cinnamon-mint-dock.sh.tmpl`
+    instala `mint-dock@hilyxx` (`1.0.1`) desde Cinnamon Spices, compila traducciones con `msgfmt`,
+    activa la extensión en `org.cinnamon enabled-extensions` (inicio automático con Cinnamon en
+    Wayland y X11), mueve paneles inferiores arriba, quita `grouped-window-list@cinnamon.org` y
+    mantiene `Ctrl+Alt+W` para cerrar ventanas.
+  - Verificación: `gsettings get org.cinnamon enabled-extensions` incluye `'mint-dock@hilyxx'` y
+    `dpkg-query -W plank-reloaded` ya no encuentra el paquete.
 
 ## Operación
 
