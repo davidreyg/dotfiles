@@ -47,10 +47,50 @@ if [ "$current_desktop" != "$desired_desktop" ]; then
     printf 'Inicio automático de Ulauncher configurado en %s.\n' "$AUTOSTART_FILE"
 fi
 
-# 2. Atajo global del entorno (Ctrl+Space -> ulauncher-toggle) para compatibilidad
-# con Wayland y X11 en Cinnamon y GNOME, preservando atajos existentes.
-if ! command -v gsettings >/dev/null 2>&1 || ! command -v python3 >/dev/null 2>&1; then
-    printf 'Falta gsettings o python3; configura Ctrl+Space -> ulauncher-toggle manualmente.\n' >&2
+if ! command -v python3 >/dev/null 2>&1; then
+    printf 'Falta python3; configura hotkey-show-app y Alt+Space -> ulauncher-toggle manualmente.\n' >&2
+    exit 0
+fi
+
+# 2. Desactiva el atajo interno de Ulauncher (por defecto Ctrl+Space) para que
+# solo dispare el atajo del escritorio (ulauncher-toggle) tanto en Wayland como
+# en X11, dejando Ctrl+Space libre para editores/IDE.
+SETTINGS_FILE="$CONFIG_HOME/ulauncher/settings.json"
+SETTINGS_FILE="$SETTINGS_FILE" python3 - <<'PY'
+import json
+import os
+import sys
+
+settings_path = os.environ["SETTINGS_FILE"]
+data = {}
+if os.path.isfile(settings_path):
+    try:
+        with open(settings_path, "r", encoding="utf-8") as fh:
+            loaded = json.load(fh)
+        if isinstance(loaded, dict):
+            data = loaded
+    except (OSError, ValueError) as exc:
+        print(f"No se pudo leer {settings_path}: {exc}", file=sys.stderr)
+        sys.exit(0)
+
+if data.get("hotkey-show-app") == "":
+    sys.exit(0)
+
+data["hotkey-show-app"] = ""
+os.makedirs(os.path.dirname(settings_path), exist_ok=True)
+tmp_path = settings_path + ".tmp"
+with open(tmp_path, "w", encoding="utf-8") as fh:
+    json.dump(data, fh, indent=4, sort_keys=True)
+    fh.write("\n")
+os.replace(tmp_path, settings_path)
+print("Atajo interno de Ulauncher desactivado en settings.json (reinicia Ulauncher si estaba abierto).")
+PY
+
+# 3. Atajo global único del entorno (Alt+Space -> ulauncher-toggle) para Wayland
+# y X11 en Cinnamon y GNOME: libera <Alt>space de activate-window-menu, evita
+# duplicados de ulauncher-toggle y preserva los demás atajos personalizados.
+if ! command -v gsettings >/dev/null 2>&1; then
+    printf 'Falta gsettings; configura Alt+Space -> ulauncher-toggle manualmente.\n' >&2
     exit 0
 fi
 
@@ -62,7 +102,7 @@ import sys
 
 SHORTCUT_NAME = "Ulauncher"
 SHORTCUT_COMMAND = "ulauncher-toggle"
-SHORTCUT_BINDING = "<Primary>space"
+SHORTCUT_BINDING = "<Alt>space"
 CINNAMON_DUMMY = "__dummy__"
 
 
@@ -107,7 +147,30 @@ def encode_strv(values):
     return "[" + ", ".join(encode_str(v) for v in values) + "]"
 
 
-def configure_cinnamon():
+def release_window_menu_shortcut(schema, label):
+    try:
+        bindings = read_strv(schema, "activate-window-menu")
+    except (subprocess.CalledProcessError, ValueError):
+        return
+
+    filtered = [b for b in bindings if b.lower() != SHORTCUT_BINDING.lower()]
+    if filtered == bindings:
+        return
+
+    try:
+        run_gsettings("set", schema, "activate-window-menu", encode_strv(filtered))
+        print(f"Atajo {SHORTCUT_BINDING} liberado de activate-window-menu en {label}.")
+    except subprocess.CalledProcessError:
+        print(
+            f"No se pudo actualizar activate-window-menu en {label} (¿sesión sin DBus?).",
+            file=sys.stderr,
+        )
+
+
+def configure_cinnamon(schemas):
+    if "org.cinnamon.desktop.keybindings.wm" in schemas:
+        release_window_menu_shortcut("org.cinnamon.desktop.keybindings.wm", "Cinnamon")
+
     parent_schema = "org.cinnamon.desktop.keybindings"
     parent_key = "custom-list"
     base_schema = "org.cinnamon.desktop.keybindings.custom-keybinding"
@@ -123,7 +186,7 @@ def configure_cinnamon():
         return
 
     used_nums = set()
-    target_id = None
+    matching_ids = []
     for entry in custom_list:
         if entry == CINNAMON_DUMMY:
             continue
@@ -136,15 +199,18 @@ def configure_cinnamon():
         except (subprocess.CalledProcessError, ValueError):
             continue
         if cmd == SHORTCUT_COMMAND:
-            target_id = entry
-            break
+            matching_ids.append(entry)
 
-    is_new = target_id is None
+    is_new = len(matching_ids) == 0
     if is_new:
         idx = 0
         while idx in used_nums:
             idx += 1
         target_id = f"custom{idx}"
+        duplicate_ids = set()
+    else:
+        target_id = matching_ids[0]
+        duplicate_ids = set(matching_ids[1:])
 
     entry_schema = f"{base_schema}:{base_path}{target_id}/"
     try:
@@ -154,15 +220,13 @@ def configure_cinnamon():
     except (subprocess.CalledProcessError, ValueError):
         cur_name, cur_cmd, cur_bindings = "", "", []
 
-    new_bindings = list(cur_bindings)
-    if SHORTCUT_BINDING not in new_bindings:
-        new_bindings.append(SHORTCUT_BINDING)
-
+    desired_bindings = [SHORTCUT_BINDING]
     changed = (
         is_new
+        or bool(duplicate_ids)
         or cur_name != SHORTCUT_NAME
         or cur_cmd != SHORTCUT_COMMAND
-        or new_bindings != cur_bindings
+        or cur_bindings != desired_bindings
     )
     if not changed:
         return
@@ -172,13 +236,13 @@ def configure_cinnamon():
             run_gsettings("set", entry_schema, "name", encode_str(SHORTCUT_NAME))
         if cur_cmd != SHORTCUT_COMMAND:
             run_gsettings("set", entry_schema, "command", encode_str(SHORTCUT_COMMAND))
-        if new_bindings != cur_bindings:
-            run_gsettings("set", entry_schema, "binding", encode_strv(new_bindings))
+        if cur_bindings != desired_bindings:
+            run_gsettings("set", entry_schema, "binding", encode_strv(desired_bindings))
 
-        new_list = list(custom_list)
+        new_list = [entry for entry in custom_list if entry not in duplicate_ids]
         if is_new:
             new_list.append(target_id)
-        else:
+        elif new_list == custom_list:
             # Cinnamon recarga los atajos personalizados al observar cambios en custom-list.
             if CINNAMON_DUMMY in new_list:
                 new_list.remove(CINNAMON_DUMMY)
@@ -193,7 +257,10 @@ def configure_cinnamon():
         )
 
 
-def configure_gnome():
+def configure_gnome(schemas):
+    if "org.gnome.desktop.wm.keybindings" in schemas:
+        release_window_menu_shortcut("org.gnome.desktop.wm.keybindings", "GNOME")
+
     parent_schema = "org.gnome.settings-daemon.plugins.media-keys"
     parent_key = "custom-keybindings"
     base_schema = "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding"
@@ -209,7 +276,7 @@ def configure_gnome():
         return
 
     used_nums = set()
-    target_path = None
+    matching_paths = []
     for path in custom_paths:
         match = re.search(r"/custom(\d+)/?$", path)
         if match:
@@ -220,15 +287,18 @@ def configure_gnome():
         except (subprocess.CalledProcessError, ValueError):
             continue
         if cmd == SHORTCUT_COMMAND:
-            target_path = path
-            break
+            matching_paths.append(path)
 
-    is_new = target_path is None
+    is_new = len(matching_paths) == 0
     if is_new:
         idx = 0
         while idx in used_nums:
             idx += 1
         target_path = f"{base_path}custom{idx}/"
+        duplicate_paths = set()
+    else:
+        target_path = matching_paths[0]
+        duplicate_paths = set(matching_paths[1:])
 
     entry_schema = f"{base_schema}:{target_path}"
     try:
@@ -240,6 +310,7 @@ def configure_gnome():
 
     changed = (
         is_new
+        or bool(duplicate_paths)
         or cur_name != SHORTCUT_NAME
         or cur_cmd != SHORTCUT_COMMAND
         or cur_binding != SHORTCUT_BINDING
@@ -254,9 +325,10 @@ def configure_gnome():
             run_gsettings("set", entry_schema, "command", encode_str(SHORTCUT_COMMAND))
         if cur_binding != SHORTCUT_BINDING:
             run_gsettings("set", entry_schema, "binding", encode_str(SHORTCUT_BINDING))
+        new_paths = [path for path in custom_paths if path not in duplicate_paths]
         if is_new:
-            new_paths = list(custom_paths)
             new_paths.append(target_path)
+        if new_paths != custom_paths:
             run_gsettings("set", parent_schema, parent_key, encode_strv(new_paths))
         print(f"Atajo {SHORTCUT_BINDING} -> {SHORTCUT_COMMAND} configurado en GNOME.")
     except subprocess.CalledProcessError:
@@ -268,8 +340,8 @@ def configure_gnome():
 
 schemas = list_schemas()
 if "org.cinnamon.desktop.keybindings" in schemas:
-    configure_cinnamon()
+    configure_cinnamon(schemas)
 if "org.gnome.settings-daemon.plugins.media-keys" in schemas:
-    configure_gnome()
+    configure_gnome(schemas)
 PY
 {{- end -}}

@@ -57,7 +57,7 @@ Guía detallada: [docs/secretos-y-ssh.md](docs/secretos-y-ssh.md).
   (solo Linux con `apt`).
 - **QEMU/KVM + libvirt**: virtualización x86_64 con `virt-manager` en escritorios y `virsh`/`virt-install`
   también en servidores (solo Linux x86_64 con `apt`).
-- **Ulauncher** como lanzador compatible con Wayland/X11, con inicio automático y atajo `Ctrl+Space`
+- **Ulauncher** como lanzador compatible con Wayland/X11, con inicio automático y atajo `Alt+Space`
   (solo escritorio Linux con `apt`).
 - **Remmina** como cliente de escritorio remoto desde Flathub (solo escritorio Ubuntu/Mint y
   derivadas).

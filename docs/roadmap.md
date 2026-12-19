@@ -74,9 +74,10 @@ que se pueda retomar sin contexto.
 - [x] **Ulauncher (reemplazo de Albert)**
   - Implementación: `run_onchange_before_15_install_ulauncher.sh.tmpl` limpia Albert y su repo OBS
     e instala `ulauncher` `5.16.3` desde el `.deb` oficial de GitHub Releases junto con `wmctrl`;
-    `run_after_85_configure-ulauncher.sh.tmpl` habilita el autostart y registra `Ctrl+Space` →
-    `ulauncher-toggle` en Cinnamon y GNOME (solo escritorio Linux basado en `apt`).
-  - Verificación: `command -v ulauncher ulauncher-toggle wmctrl` y pulsar `Ctrl+Space`.
+    `run_after_85_configure-ulauncher.sh.tmpl` habilita el autostart XDG, desactiva el atajo
+    interno en `settings.json` y registra `Alt+Space` → `ulauncher-toggle` en Cinnamon y GNOME
+    (solo escritorio Linux basado en `apt`).
+  - Verificación: `command -v ulauncher ulauncher-toggle wmctrl` y pulsar `Alt+Space`.
 
 - [x] **Mint-Dock (reemplazo de Plank Reloaded)**
   - Implementación: `run_onchange_before_19_remove-plank-reloaded.sh.tmpl` limpia `plank-reloaded`

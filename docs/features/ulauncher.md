@@ -13,8 +13,9 @@ render_with_liquid: false
 Reemplaza por completo a Albert por [Ulauncher](https://ulauncher.io/) (rama estable v5,
 actualmente `5.16.3`), un lanzador de aplicaciones con soporte para Wayland y X11. Instala el
 paquete `.deb` oficial desde GitHub Releases junto con `wmctrl`, limpia automáticamente restos de
-Albert si estaba instalado, configura el inicio automático al entrar en sesión y registra el atajo
-global `Ctrl+Space` apuntando a `ulauncher-toggle` en Cinnamon y GNOME.
+Albert si estaba instalado, configura el inicio automático al entrar en sesión, desactiva el atajo
+interno de Ulauncher (`Ctrl+Space`) y registra un único atajo global `Alt+Space` apuntando a
+`ulauncher-toggle` en Cinnamon y GNOME.
 
 ## Estado
 
@@ -27,7 +28,7 @@ global `Ctrl+Space` apuntando a `ulauncher-toggle` en Cinnamon y GNOME.
 | Archivo | Rol |
 | --- | --- |
 | `home/.chezmoiscripts/linux/run_onchange_before_15_install_ulauncher.sh.tmpl` | Limpia Albert/OBS e instala `ulauncher` (`.deb` oficial) y `wmctrl` |
-| `home/.chezmoiscripts/linux/run_after_85_configure-ulauncher.sh.tmpl` | Habilita el inicio automático y configura `Ctrl+Space` → `ulauncher-toggle` en Cinnamon/GNOME |
+| `home/.chezmoiscripts/linux/run_after_85_configure-ulauncher.sh.tmpl` | Configura autostart XDG, desactiva `hotkey-show-app` interno y registra `Alt+Space` → `ulauncher-toggle` en Cinnamon/GNOME |
 | `docs/features/ulauncher.md` | Esta documentación |
 
 ## Variables y condiciones
@@ -64,11 +65,16 @@ No añade variables nuevas a `[data]`, así que en máquinas existentes basta co
      `X-GNOME-Autostart-enabled=true`), el mismo formato que usan *Aplicaciones al inicio* de
      Linux Mint y las preferencias del propio Ulauncher. Si `ulauncher.service` estaba habilitado en
      systemd de usuario, lo deshabilita para evitar conflictos o arranques duplicados.
-   - **Atajo global**: registra un atajo personalizado `Ulauncher` con comando `ulauncher-toggle` y
-     combinación `Ctrl+Space` (`<Primary>space`) en Cinnamon (`org.cinnamon.desktop.keybindings`) y
-     GNOME (`org.gnome.settings-daemon.plugins.media-keys`), preservando todos los atajos
-     personalizados existentes. En sesiones sin DBus (por ejemplo, `apply` por SSH) avisa y sale
-     con código `0`.
+   - **Atajo interno de Ulauncher**: fija `"hotkey-show-app": ""` en
+     `~/.config/ulauncher/settings.json` (preservando el resto de claves) para desactivar el
+     capturador interno de X11 (`Ctrl+Space` por defecto) y evitar que dos atajos abran Ulauncher a
+     la vez.
+   - **Atajo global**: libera `<Alt>space` de `activate-window-menu` y registra un único atajo
+     personalizado `Ulauncher` con comando `ulauncher-toggle` y combinación `Alt+Space`
+     (`<Alt>space`) en Cinnamon (`org.cinnamon.desktop.keybindings`) y GNOME
+     (`org.gnome.settings-daemon.plugins.media-keys`), eliminando duplicados de `ulauncher-toggle` y
+     preservando el resto de atajos personalizados. En sesiones sin DBus (por ejemplo, `apply` por
+     SSH) avisa y sale con código `0`.
 
 Equivalente manual de instalación:
 
@@ -96,16 +102,16 @@ gsettings get org.cinnamon.desktop.keybindings custom-list 2>/dev/null || true
 gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings 2>/dev/null || true
 ```
 
-Al pulsar `Ctrl+Space` en el escritorio (tanto en Wayland como en X11) debe abrirse y cerrarse
-Ulauncher.
+Al pulsar `Alt+Space` en el escritorio (tanto en Wayland como en X11) debe abrirse y cerrarse
+Ulauncher, mientras `Ctrl+Space` queda libre para otras aplicaciones.
 
 ## Configuración
 
-- **Atajo global del escritorio**: `Ctrl+Space` (`<Primary>space`) ejecutando `ulauncher-toggle`.
-  Este enfoque delega la captura global al compositor/gestor de ventanas, por lo que funciona en
-  Wayland (donde las aplicaciones no pueden capturar atajos globales directamente) y en X11.
-- **Preferencias internas de Ulauncher**: viven en `~/.config/ulauncher/` y **no** las sobreescribe
-  chezmoi para respetar extensiones, temas y ajustes hechos desde la interfaz gráfica.
+- **Atajo global del escritorio**: `Alt+Space` (`<Alt>space`) ejecutando `ulauncher-toggle`.
+  Este enfoque delega la captura global al compositor/gestor de ventanas, por lo que funciona igual
+  en Wayland (donde las aplicaciones no pueden capturar atajos globales directamente) y en X11.
+- **Preferencias internas de Ulauncher**: viven en `~/.config/ulauncher/settings.json`. El script
+  solo fija `"hotkey-show-app": ""` y respeta intactos el resto de ajustes, temas y extensiones.
 - **Actualizar versión**: cambia `VERSION="5.16.3"` en
   `run_onchange_before_15_install_ulauncher.sh.tmpl` y ejecuta `chezmoi apply`.
 
@@ -128,8 +134,8 @@ Ulauncher.
 
 | Síntoma | Causa | Solución |
 | --- | --- | --- |
-| Aviso de atajo duplicado en X11 | El gestor de ventanas ya captura `Ctrl+Space` para `ulauncher-toggle` y Ulauncher intenta capturarlo también | Cambia el atajo interno dentro de las preferencias de Ulauncher a una combinación sin usar |
-| `Ctrl+Space` no abre Ulauncher tras aplicar por SSH | Sin bus DBus en la sesión SSH, `gsettings` omite el cambio | Ejecuta `chezmoi apply` dentro de la sesión gráfica |
+| `Ctrl+Space` sigue abriendo Ulauncher tras el primer `apply` | Ulauncher ya estaba corriendo en memoria con el `settings.json` anterior | Reinicia Ulauncher (o cierra y vuelve a abrir sesión) para que recargue `"hotkey-show-app": ""` |
+| `Alt+Space` no abre Ulauncher tras aplicar por SSH | Sin bus DBus en la sesión SSH, `gsettings` omite el cambio | Ejecuta `chezmoi apply` dentro de la sesión gráfica |
 | Falla la descarga del `.deb` | Sin conexión o versión retirada de GitHub | Revisa conectividad y actualiza `VERSION` en el script |
 | Se instaló en un servidor | `is_headless` mal detectado | `CHEZMOI_HEADLESS=1 chezmoi init` y desinstala `ulauncher` |
 

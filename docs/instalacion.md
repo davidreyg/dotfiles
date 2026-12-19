@@ -73,7 +73,7 @@ Durante la ejecución ocurre lo siguiente:
 5. Descarga binarios externos: `age`, `age-keygen`, `rbw`, `rbw-agent`, `eza`, `mise` y el repo de
    Zinit.
 6. Instala Starship en `~/.local/bin`.
-7. Instala Ulauncher (con inicio automático y `Ctrl+Space` → `ulauncher-toggle`) si la máquina no es
+7. Instala Ulauncher (con inicio automático y `Alt+Space` → `ulauncher-toggle`) si la máquina no es
    headless, limpiando Albert si existía (ver [Ulauncher](features/ulauncher.md)).
 8. Configura `fnmode=2` para teclados Apple/mal detectados (ver
    [teclado Apple](features/teclado-apple.md)).
