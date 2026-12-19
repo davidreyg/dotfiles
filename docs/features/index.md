@@ -30,6 +30,7 @@ implicados, variables y condiciones, verificación, desactivación y notas de di
 | [Mint-Dock](cinnamon-mint-dock.md) | Experimental | Extensión dock nativa para Cinnamon compatible con Wayland/X11, con inicio automático, paneles arriba y `Ctrl+Alt+W`. |
 | [Visual Studio Code](vscode.md) | Estable | Editor instalado y actualizado desde el repositorio APT oficial de Microsoft. |
 | [VPN Hospital de Huaycán](vpn-huaycan.md) | Estable | strongSwan/`swanctl`, `docker-snat.sh` y credenciales desde `rbw` (solo `personal`). |
+| [Bridge LAN (KVM)](lan-bridge.md) | Estable | Comando configurable `setup-lan-bridge` para crear `br0` + esclava Ethernet + red en `libvirt`. |
 
 Para añadir una página nueva:
 

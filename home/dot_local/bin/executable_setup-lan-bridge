@@ -1,0 +1,404 @@
+#!/usr/bin/env bash
+
+set -eufo pipefail
+
+# Configura un puente de red Linux (bridge) con NetworkManager y lo registra
+# opcionalmente en libvirt para que las máquinas virtuales KVM obtengan su
+# propia IP directamente en la red LAN.
+
+BRIDGE="br0"
+IFACE=""
+MODE="dhcp"
+IP_CIDR=""
+GATEWAY=""
+DNS=""
+IPV6_METHOD="auto"
+LIBVIRT_NET=""
+CONFIGURE_LIBVIRT=1
+ACTION="apply"
+DRY_RUN=0
+
+usage() {
+    cat <<'EOF'
+Uso: setup-lan-bridge [opciones]
+
+Configura un bridge (por defecto br0) en NetworkManager usando una interfaz
+Ethernet cableada como puerto esclavo (bridge-slave) y registra la red puente
+en libvirt para QEMU/KVM (virt-manager).
+
+Opciones:
+  --bridge <nombre>       Nombre del bridge y perfil NM (por defecto: br0)
+  --iface <dispositivo>   Interfaz Ethernet física (ej. enp7s0, eno1).
+                          Si se omite, se detecta automáticamente.
+  --dhcp                  Usar DHCP en el bridge (por defecto si no se indica --ip)
+  --ip <CIDR>             IP estática del host (ej. 192.168.0.100/24)
+  --gw, --gateway <IP>    Puerta de enlace IPv4 (requerida con --ip)
+  --dns <IP1,IP2>         Servidores DNS separados por coma (ej. 1.1.1.1,8.8.8.8)
+  --ipv6 <modo>           Método IPv6: auto, ignore o disabled (por defecto: auto)
+  --libvirt-net <nombre>  Nombre de la red en libvirt (por defecto: igual al bridge)
+  --no-libvirt            No crear/actualizar la red puente en libvirt
+  --status                Mostrar estado actual de bridges, NM y libvirt
+  --remove                Eliminar el bridge/esclavo y reactivar la conexión Ethernet previa
+  --dry-run               Mostrar los comandos sin aplicar cambios
+  -h, --help              Mostrar esta ayuda
+
+Ejemplos:
+  # 1. Crear br0 con DHCP detectando automáticamente la interfaz Ethernet
+  setup-lan-bridge
+
+  # 2. Crear br0 con IP fija, gateway y DNS personalizados
+  setup-lan-bridge --ip 192.168.0.100/24 --gw 192.168.0.1 --dns 1.1.1.1,8.8.8.8
+
+  # 3. Simular sin aplicar cambios
+  setup-lan-bridge --dry-run --iface eno1 --ip 192.168.1.50/24 --gw 192.168.1.1
+
+  # 4. Consultar estado o revertir
+  setup-lan-bridge --status
+  setup-lan-bridge --remove
+EOF
+}
+
+die() {
+    printf 'Error: %s\n' "$1" >&2
+    exit 1
+}
+
+run_root() {
+    if [ "$DRY_RUN" -eq 1 ]; then
+        printf '[dry-run] sudo'
+        printf ' %q' "$@"
+        printf '\n'
+        return 0
+    fi
+
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    elif [ -n "${SUDO_ASKPASS:-}" ]; then
+        sudo -A "$@"
+    else
+        sudo "$@"
+    fi
+}
+
+nm_conn_exists() {
+    nmcli -t -f NAME connection show 2>/dev/null | grep -qxF "$1"
+}
+
+detect_ethernet_iface() {
+    local connected=()
+    local available=()
+    local dev type state
+
+    while IFS=: read -r dev type state; do
+        [ "$type" = "ethernet" ] || continue
+        [ -n "$dev" ] || continue
+        available+=("$dev")
+        if [ "$state" = "connected" ]; then
+            connected+=("$dev")
+        fi
+    done < <(nmcli -t -f DEVICE,TYPE,STATE device status 2>/dev/null || true)
+
+    if [ "${#connected[@]}" -eq 1 ]; then
+        printf '%s\n' "${connected[0]}"
+        return 0
+    fi
+
+    if [ "${#connected[@]}" -gt 1 ]; then
+        die "Se detectaron varias interfaces Ethernet conectadas (${connected[*]}). Indica cuál usar con --iface."
+    fi
+
+    if [ "${#available[@]}" -eq 1 ]; then
+        printf '%s\n' "${available[0]}"
+        return 0
+    fi
+
+    if [ "${#available[@]}" -gt 1 ]; then
+        die "Se detectaron varias interfaces Ethernet (${available[*]}). Indica cuál usar con --iface."
+    fi
+
+    die "No se encontró ninguna interfaz Ethernet cableada. Un bridge L2 no funciona sobre Wi-Fi."
+}
+
+validate_iface() {
+    local dev="$1"
+    local type
+    type=$(nmcli -t -f DEVICE,TYPE device status 2>/dev/null | awk -F: -v d="$dev" '$1 == d {print $2; exit}')
+    if [ -z "$type" ]; then
+        die "La interfaz '$dev' no existe en NetworkManager. Revisa 'nmcli device status'."
+    fi
+    if [ "$type" != "ethernet" ]; then
+        die "La interfaz '$dev' es de tipo '$type', no 'ethernet'. El bridge solo es compatible con red cableada."
+    fi
+}
+
+show_status() {
+    printf '=== Interfaces (ip -br addr) ===\n'
+    ip -br addr || true
+    printf '\n=== Puertos bridge (bridge link) ===\n'
+    bridge link || true
+    printf '\n=== Conexiones NetworkManager ===\n'
+    nmcli connection show || true
+    if command -v virsh >/dev/null 2>&1; then
+        printf '\n=== Redes libvirt ===\n'
+        virsh -c qemu:///system net-list --all 2>/dev/null || printf '(ejecuta con sudo o pertenece al grupo libvirt para listar redes)\n'
+    fi
+}
+
+remove_bridge() {
+    local slave="${BRIDGE}-port1"
+    local slave_iface=""
+
+    if nm_conn_exists "$slave"; then
+        slave_iface=$(nmcli -g connection.interface-name connection show "$slave" 2>/dev/null || true)
+        printf 'Eliminando puerto esclavo %s...\n' "$slave"
+        run_root nmcli connection delete "$slave"
+    fi
+
+    if nm_conn_exists "$BRIDGE"; then
+        printf 'Eliminando bridge %s...\n' "$BRIDGE"
+        run_root nmcli connection delete "$BRIDGE"
+    fi
+
+    if [ -n "$slave_iface" ]; then
+        local name uuid type dev
+        while IFS=: read -r name uuid type dev; do
+            [ "$type" = "802-3-ethernet" ] || continue
+            [ "$name" != "$slave" ] || continue
+            local c_iface
+            c_iface=$(nmcli -g connection.interface-name connection show "$uuid" 2>/dev/null || true)
+            if [ -z "$c_iface" ] || [ "$c_iface" = "$slave_iface" ]; then
+                printf 'Reactivando autoconnect en "%s" (%s)...\n' "$name" "$uuid"
+                run_root nmcli connection modify "$uuid" connection.autoconnect yes connection.autoconnect-priority 0
+                run_root nmcli connection up "$uuid" || true
+                break
+            fi
+        done < <(nmcli -t -f NAME,UUID,TYPE,DEVICE connection show 2>/dev/null || true)
+    fi
+
+    if [ "$CONFIGURE_LIBVIRT" -eq 1 ] && command -v virsh >/dev/null 2>&1; then
+        if run_root virsh -c qemu:///system net-info "$LIBVIRT_NET" >/dev/null 2>&1; then
+            printf 'Eliminando red libvirt %s...\n' "$LIBVIRT_NET"
+            run_root virsh -c qemu:///system net-destroy "$LIBVIRT_NET" 2>/dev/null || true
+            run_root virsh -c qemu:///system net-undefine "$LIBVIRT_NET"
+        fi
+    fi
+
+    printf 'Limpieza del bridge %s completada.\n' "$BRIDGE"
+}
+
+configure_libvirt_net() {
+    if ! command -v virsh >/dev/null 2>&1; then
+        printf 'Aviso: virsh no está instalado; se omite la definición de red en libvirt.\n' >&2
+        return 0
+    fi
+
+    if [ "$DRY_RUN" -eq 1 ]; then
+        printf '[dry-run] Definir, activar y marcar autostart en libvirt la red "%s" -> bridge "%s"\n' "$LIBVIRT_NET" "$BRIDGE"
+        return 0
+    fi
+
+    local tmp xml_file
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' RETURN
+    xml_file="$tmp/${LIBVIRT_NET}.xml"
+
+    cat > "$xml_file" <<EOF
+<network>
+  <name>${LIBVIRT_NET}</name>
+  <forward mode="bridge"/>
+  <bridge name="${BRIDGE}"/>
+</network>
+EOF
+
+    if ! run_root virsh -c qemu:///system net-info "$LIBVIRT_NET" >/dev/null 2>&1; then
+        run_root virsh -c qemu:///system net-define "$xml_file" >/dev/null
+        printf 'Red libvirt "%s" definida sobre %s.\n' "$LIBVIRT_NET" "$BRIDGE"
+    fi
+
+    run_root virsh -c qemu:///system net-autostart "$LIBVIRT_NET" >/dev/null 2>&1 || true
+    run_root virsh -c qemu:///system net-start "$LIBVIRT_NET" >/dev/null 2>&1 || true
+    printf 'Red libvirt "%s" lista (autostart y activa).\n' "$LIBVIRT_NET"
+}
+
+apply_bridge() {
+    local slave="${BRIDGE}-port1"
+
+    if [ -z "$IFACE" ]; then
+        IFACE=$(detect_ethernet_iface)
+    fi
+    validate_iface "$IFACE"
+
+    if [ "$MODE" = "manual" ] && [ -z "$GATEWAY" ]; then
+        die "Cuando especificas --ip también debes indicar --gw <puerta_de_enlace>."
+    fi
+
+    printf 'Configuración a aplicar:\n'
+    printf '  Bridge:      %s (stp=no)\n' "$BRIDGE"
+    printf '  Esclavo:     %s -> interfaz %s\n' "$slave" "$IFACE"
+    if [ "$MODE" = "manual" ]; then
+        printf '  IPv4:        manual (%s, gw %s, dns %s)\n' "$IP_CIDR" "$GATEWAY" "${DNS:-ninguno}"
+    else
+        printf '  IPv4:        DHCP (auto)\n'
+    fi
+    printf '  IPv6:        %s\n' "$IPV6_METHOD"
+    if [ "$CONFIGURE_LIBVIRT" -eq 1 ]; then
+        printf '  libvirt net: %s\n' "$LIBVIRT_NET"
+    fi
+
+    # 1. Crear o actualizar conexión del bridge
+    if ! nm_conn_exists "$BRIDGE"; then
+        run_root nmcli connection add type bridge con-name "$BRIDGE" ifname "$BRIDGE"
+    fi
+
+    local nm_args=(
+        connection.autoconnect yes
+        connection.autoconnect-slaves 1
+        bridge.stp no
+        ipv6.method "$IPV6_METHOD"
+    )
+
+    if [ "$MODE" = "manual" ]; then
+        nm_args+=(
+            ipv4.method manual
+            ipv4.addresses "$IP_CIDR"
+            ipv4.gateway "$GATEWAY"
+            ipv4.dns "${DNS:-}"
+        )
+    else
+        nm_args+=(
+            ipv4.method auto
+            ipv4.addresses ""
+            ipv4.gateway ""
+            ipv4.dns "${DNS:-}"
+        )
+    fi
+
+    run_root nmcli connection modify "$BRIDGE" "${nm_args[@]}"
+
+    # 2. Crear o actualizar puerto esclavo Ethernet
+    if nm_conn_exists "$slave"; then
+        run_root nmcli connection modify "$slave" \
+            connection.interface-name "$IFACE" \
+            connection.master "$BRIDGE" \
+            connection.slave-type bridge \
+            connection.autoconnect yes
+    else
+        run_root nmcli connection add type bridge-slave \
+            con-name "$slave" \
+            ifname "$IFACE" \
+            master "$BRIDGE" \
+            connection.autoconnect yes
+    fi
+
+    # 3. Desactivar autoconnect en otras conexiones Ethernet que compitan por la misma NIC
+    local name uuid type dev c_iface
+    while IFS=: read -r name uuid type dev; do
+        [ "$type" = "802-3-ethernet" ] || continue
+        [ "$name" != "$slave" ] || continue
+        c_iface=$(nmcli -g connection.interface-name connection show "$uuid" 2>/dev/null || true)
+        if [ "$dev" = "$IFACE" ] || [ "$c_iface" = "$IFACE" ]; then
+            printf 'Desactivando autoconnect en conexión previa "%s" (%s)...\n' "$name" "$uuid"
+            run_root nmcli connection modify "$uuid" connection.autoconnect no connection.autoconnect-priority -999
+            if [ "$dev" = "$IFACE" ]; then
+                run_root nmcli connection down "$uuid" || true
+            fi
+        fi
+    done < <(nmcli -t -f NAME,UUID,TYPE,DEVICE connection show 2>/dev/null || true)
+
+    # 4. Levantar el bridge (y su esclavo)
+    run_root nmcli connection up "$BRIDGE"
+
+    # 5. Registrar red puente en libvirt (opcional)
+    if [ "$CONFIGURE_LIBVIRT" -eq 1 ]; then
+        configure_libvirt_net
+    fi
+
+    printf 'Bridge %s listo sobre %s.\n' "$BRIDGE" "$IFACE"
+}
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --bridge)
+            [ "$#" -ge 2 ] || die "Falta valor para --bridge"
+            BRIDGE="$2"
+            shift 2
+            ;;
+        --iface)
+            [ "$#" -ge 2 ] || die "Falta valor para --iface"
+            IFACE="$2"
+            shift 2
+            ;;
+        --dhcp)
+            MODE="dhcp"
+            IP_CIDR=""
+            GATEWAY=""
+            shift
+            ;;
+        --ip)
+            [ "$#" -ge 2 ] || die "Falta valor para --ip"
+            MODE="manual"
+            IP_CIDR="$2"
+            shift 2
+            ;;
+        --gw|--gateway)
+            [ "$#" -ge 2 ] || die "Falta valor para $1"
+            GATEWAY="$2"
+            shift 2
+            ;;
+        --dns)
+            [ "$#" -ge 2 ] || die "Falta valor para --dns"
+            DNS="$2"
+            shift 2
+            ;;
+        --ipv6)
+            [ "$#" -ge 2 ] || die "Falta valor para --ipv6"
+            case "$2" in
+                auto|ignore|disabled) IPV6_METHOD="$2" ;;
+                *) die "Valor inválido para --ipv6: '$2' (usa auto, ignore o disabled)" ;;
+            esac
+            shift 2
+            ;;
+        --libvirt-net)
+            [ "$#" -ge 2 ] || die "Falta valor para --libvirt-net"
+            LIBVIRT_NET="$2"
+            shift 2
+            ;;
+        --no-libvirt)
+            CONFIGURE_LIBVIRT=0
+            shift
+            ;;
+        --status)
+            ACTION="status"
+            shift
+            ;;
+        --remove)
+            ACTION="remove"
+            shift
+            ;;
+        --dry-run)
+            DRY_RUN=1
+            shift
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            die "Opción desconocida: $1 (usa --help)"
+            ;;
+    esac
+done
+
+if [ -z "$LIBVIRT_NET" ]; then
+    LIBVIRT_NET="$BRIDGE"
+fi
+
+if ! command -v nmcli >/dev/null 2>&1; then
+    die "nmcli (NetworkManager) no está disponible en este equipo."
+fi
+
+case "$ACTION" in
+    status) show_status ;;
+    remove) remove_bridge ;;
+    apply) apply_bridge ;;
+esac
