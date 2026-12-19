@@ -1,0 +1,91 @@
+{{- if and (eq .chezmoi.os "linux") (not .ephemeral) (not .is_headless) .is_apt_based -}}
+#!/usr/bin/env bash
+
+set -eufo pipefail
+
+VERSION="5.16.3"
+DEB_URL="https://github.com/Ulauncher/Ulauncher/releases/download/${VERSION}/ulauncher_${VERSION}_all.deb"
+ALBERT_REPO="/etc/apt/sources.list.d/home:manuelschneid3r.list"
+ALBERT_KEY="/etc/apt/trusted.gpg.d/home_manuelschneid3r.gpg"
+ALBERT_AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/albert.desktop"
+
+run_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    elif [ -n "${SUDO_ASKPASS:-}" ]; then
+        sudo -A "$@"
+    else
+        sudo "$@"
+    fi
+}
+
+is_pkg_installed() {
+    local status
+    status=$(dpkg-query -W -f='${Status}' "$1" 2>/dev/null || true)
+    [ "$status" = "install ok installed" ]
+}
+
+pkg_version() {
+    dpkg-query -W -f='${Version}' "$1" 2>/dev/null || true
+}
+
+albert_cleaned=0
+
+if is_pkg_installed albert; then
+    if command -v pkill >/dev/null 2>&1; then
+        pkill -x albert >/dev/null 2>&1 || true
+    fi
+    run_root apt-get purge -y albert
+    albert_cleaned=1
+fi
+
+if [ -e "$ALBERT_REPO" ] || [ -e "$ALBERT_KEY" ]; then
+    run_root rm -f "$ALBERT_REPO" "$ALBERT_KEY"
+    albert_cleaned=1
+fi
+
+if [ -e "$ALBERT_AUTOSTART" ]; then
+    rm -f "$ALBERT_AUTOSTART"
+fi
+
+ulauncher_ok=0
+if is_pkg_installed ulauncher; then
+    installed_version=$(pkg_version ulauncher)
+    if [ -n "$installed_version" ] && dpkg --compare-versions "$installed_version" ge "$VERSION"; then
+        ulauncher_ok=1
+    fi
+fi
+
+wmctrl_ok=0
+if is_pkg_installed wmctrl; then
+    wmctrl_ok=1
+fi
+
+if [ "$ulauncher_ok" -eq 1 ] && [ "$wmctrl_ok" -eq 1 ]; then
+    if [ "$albert_cleaned" -eq 1 ]; then
+        run_root apt-get update
+    fi
+    exit 0
+fi
+
+if [ "$ulauncher_ok" -eq 0 ] && ! command -v curl >/dev/null 2>&1; then
+    printf 'Falta curl; no se puede descargar Ulauncher.\n' >&2
+    exit 1
+fi
+
+run_root apt-get update
+
+if [ "$ulauncher_ok" -eq 0 ]; then
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    chmod 0755 "$tmp"
+
+    deb_path="$tmp/ulauncher_${VERSION}_all.deb"
+    curl -fsSL "$DEB_URL" -o "$deb_path"
+    chmod 0644 "$deb_path"
+
+    run_root apt-get install -y "$deb_path" wmctrl
+else
+    run_root apt-get install -y wmctrl
+fi
+{{- end -}}

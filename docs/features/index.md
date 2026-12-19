@@ -16,7 +16,7 @@ implicados, variables y condiciones, verificación, desactivación y notas de di
 | [Zsh + Zinit](zsh.md) | Estable | Historial, autosugerencias, resaltado, completados y plugins. |
 | [Starship](starship.md) | Estable | Prompt instalado y cargado de forma diferida. |
 | [mise](mise.md) | Estable | Gestor de runtimes con autocompletado. |
-| [Albert](albert.md) | Estable | Lanzador gráfico desde el repo oficial de openSUSE. |
+| [Ulauncher](ulauncher.md) | Estable | Lanzador gráfico compatible con Wayland/X11 desde `.deb` oficial, con autostart y `Ctrl+Space`. |
 | [rbw](rbw.md) | Estable | Bitwarden + agente SSH. |
 | [Teclado Apple / Fn](teclado-apple.md) | Estable | `fnmode=2` para que F1-F12 funcionen sin Fn. |
 | [Docker Engine + Compose](docker.md) | Estable | `docker-ce` + plugin Compose desde el repositorio oficial. |

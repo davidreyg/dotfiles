@@ -1,0 +1,292 @@
+{{- if and (eq .chezmoi.os "linux") (not .ephemeral) (not .is_headless) .is_apt_based -}}
+#!/usr/bin/env bash
+
+set -eufo pipefail
+
+if ! command -v ulauncher >/dev/null 2>&1; then
+    printf 'ulauncher no está instalado; se omite su configuración.\n' >&2
+    exit 0
+fi
+
+# 1. Inicio automático: usa ulauncher.service si el paquete lo incluye; si no,
+# crea la entrada XDG en ~/.config/autostart/ulauncher.desktop.
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+AUTOSTART_DIR="$CONFIG_HOME/autostart"
+AUTOSTART_FILE="$AUTOSTART_DIR/ulauncher.desktop"
+USER_SYSTEMD_UNIT=""
+
+for candidate in \
+    "/usr/lib/systemd/user/ulauncher.service" \
+    "/lib/systemd/user/ulauncher.service" \
+    "$CONFIG_HOME/systemd/user/ulauncher.service"; do
+    if [ -f "$candidate" ]; then
+        USER_SYSTEMD_UNIT="$candidate"
+        break
+    fi
+done
+
+if [ -n "$USER_SYSTEMD_UNIT" ] && command -v systemctl >/dev/null 2>&1; then
+    if ! systemctl --user is-enabled ulauncher.service >/dev/null 2>&1; then
+        if systemctl --user enable ulauncher.service >/dev/null 2>&1; then
+            printf 'Servicio de usuario ulauncher.service habilitado.\n'
+        else
+            printf 'No se pudo habilitar ulauncher.service (¿sesión sin systemd de usuario?).\n' >&2
+        fi
+    fi
+
+    if [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; then
+        if ! systemctl --user is-active --quiet ulauncher.service 2>/dev/null; then
+            systemctl --user start ulauncher.service >/dev/null 2>&1 || true
+        fi
+    fi
+else
+    mkdir -p "$AUTOSTART_DIR"
+    desired_desktop=$(cat <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Ulauncher
+Comment=Application launcher for Linux
+Exec=/usr/bin/ulauncher --hide-window
+Icon=ulauncher
+NoDisplay=true
+StartupNotify=false
+Terminal=false
+Categories=Utility;
+EOF
+)
+    current_desktop=""
+    if [ -f "$AUTOSTART_FILE" ]; then
+        current_desktop=$(cat "$AUTOSTART_FILE")
+    fi
+    if [ "$current_desktop" != "$desired_desktop" ]; then
+        printf '%s\n' "$desired_desktop" > "$AUTOSTART_FILE"
+        printf 'Inicio automático de Ulauncher configurado en %s.\n' "$AUTOSTART_FILE"
+    fi
+fi
+
+# 2. Atajo global del entorno (Ctrl+Space -> ulauncher-toggle) para compatibilidad
+# con Wayland y X11 en Cinnamon y GNOME, preservando atajos existentes.
+if ! command -v gsettings >/dev/null 2>&1 || ! command -v python3 >/dev/null 2>&1; then
+    printf 'Falta gsettings o python3; configura Ctrl+Space -> ulauncher-toggle manualmente.\n' >&2
+    exit 0
+fi
+
+python3 - <<'PY'
+import ast
+import re
+import subprocess
+import sys
+
+SHORTCUT_NAME = "Ulauncher"
+SHORTCUT_COMMAND = "ulauncher-toggle"
+SHORTCUT_BINDING = "<Primary>space"
+CINNAMON_DUMMY = "__dummy__"
+
+
+def run_gsettings(*args):
+    return subprocess.run(
+        ["gsettings", *args],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
+def list_schemas():
+    try:
+        result = run_gsettings("list-schemas")
+    except subprocess.CalledProcessError:
+        return set()
+    return set(result.stdout.splitlines())
+
+
+def read_strv(schema, key):
+    output = run_gsettings("get", schema, key).stdout.strip()
+    values = [] if output == "@as []" else ast.literal_eval(output)
+    if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
+        raise ValueError(f"{schema} {key} no contiene una lista de cadenas")
+    return values
+
+
+def read_str(schema, key):
+    output = run_gsettings("get", schema, key).stdout.strip()
+    value = ast.literal_eval(output)
+    if not isinstance(value, str):
+        raise ValueError(f"{schema} {key} no contiene una cadena")
+    return value
+
+
+def encode_str(value):
+    return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
+def encode_strv(values):
+    return "[" + ", ".join(encode_str(v) for v in values) + "]"
+
+
+def configure_cinnamon():
+    parent_schema = "org.cinnamon.desktop.keybindings"
+    parent_key = "custom-list"
+    base_schema = "org.cinnamon.desktop.keybindings.custom-keybinding"
+    base_path = "/org/cinnamon/desktop/keybindings/custom-keybindings/"
+
+    try:
+        custom_list = read_strv(parent_schema, parent_key)
+    except (subprocess.CalledProcessError, ValueError):
+        print(
+            "No se pudo consultar los atajos de Cinnamon (¿sesión sin DBus?).",
+            file=sys.stderr,
+        )
+        return
+
+    used_nums = set()
+    target_id = None
+    for entry in custom_list:
+        if entry == CINNAMON_DUMMY:
+            continue
+        match = re.fullmatch(r"custom(\d+)", entry)
+        if match:
+            used_nums.add(int(match.group(1)))
+        entry_schema = f"{base_schema}:{base_path}{entry}/"
+        try:
+            cmd = read_str(entry_schema, "command")
+        except (subprocess.CalledProcessError, ValueError):
+            continue
+        if cmd == SHORTCUT_COMMAND:
+            target_id = entry
+            break
+
+    is_new = target_id is None
+    if is_new:
+        idx = 0
+        while idx in used_nums:
+            idx += 1
+        target_id = f"custom{idx}"
+
+    entry_schema = f"{base_schema}:{base_path}{target_id}/"
+    try:
+        cur_name = read_str(entry_schema, "name")
+        cur_cmd = read_str(entry_schema, "command")
+        cur_bindings = read_strv(entry_schema, "binding")
+    except (subprocess.CalledProcessError, ValueError):
+        cur_name, cur_cmd, cur_bindings = "", "", []
+
+    new_bindings = list(cur_bindings)
+    if SHORTCUT_BINDING not in new_bindings:
+        new_bindings.append(SHORTCUT_BINDING)
+
+    changed = (
+        is_new
+        or cur_name != SHORTCUT_NAME
+        or cur_cmd != SHORTCUT_COMMAND
+        or new_bindings != cur_bindings
+    )
+    if not changed:
+        return
+
+    try:
+        if cur_name != SHORTCUT_NAME:
+            run_gsettings("set", entry_schema, "name", encode_str(SHORTCUT_NAME))
+        if cur_cmd != SHORTCUT_COMMAND:
+            run_gsettings("set", entry_schema, "command", encode_str(SHORTCUT_COMMAND))
+        if new_bindings != cur_bindings:
+            run_gsettings("set", entry_schema, "binding", encode_strv(new_bindings))
+
+        new_list = list(custom_list)
+        if is_new:
+            new_list.append(target_id)
+        else:
+            # Cinnamon recarga los atajos personalizados al observar cambios en custom-list.
+            if CINNAMON_DUMMY in new_list:
+                new_list.remove(CINNAMON_DUMMY)
+            else:
+                new_list.append(CINNAMON_DUMMY)
+        run_gsettings("set", parent_schema, parent_key, encode_strv(new_list))
+        print(f"Atajo {SHORTCUT_BINDING} -> {SHORTCUT_COMMAND} configurado en Cinnamon ({target_id}).")
+    except subprocess.CalledProcessError:
+        print(
+            "No se pudo guardar el atajo de Ulauncher en Cinnamon (¿sesión sin DBus?).",
+            file=sys.stderr,
+        )
+
+
+def configure_gnome():
+    parent_schema = "org.gnome.settings-daemon.plugins.media-keys"
+    parent_key = "custom-keybindings"
+    base_schema = "org.gnome.settings-daemon.plugins.media-keys.custom-keybinding"
+    base_path = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/"
+
+    try:
+        custom_paths = read_strv(parent_schema, parent_key)
+    except (subprocess.CalledProcessError, ValueError):
+        print(
+            "No se pudo consultar los atajos de GNOME (¿sesión sin DBus?).",
+            file=sys.stderr,
+        )
+        return
+
+    used_nums = set()
+    target_path = None
+    for path in custom_paths:
+        match = re.search(r"/custom(\d+)/?$", path)
+        if match:
+            used_nums.add(int(match.group(1)))
+        entry_schema = f"{base_schema}:{path}"
+        try:
+            cmd = read_str(entry_schema, "command")
+        except (subprocess.CalledProcessError, ValueError):
+            continue
+        if cmd == SHORTCUT_COMMAND:
+            target_path = path
+            break
+
+    is_new = target_path is None
+    if is_new:
+        idx = 0
+        while idx in used_nums:
+            idx += 1
+        target_path = f"{base_path}custom{idx}/"
+
+    entry_schema = f"{base_schema}:{target_path}"
+    try:
+        cur_name = read_str(entry_schema, "name")
+        cur_cmd = read_str(entry_schema, "command")
+        cur_binding = read_str(entry_schema, "binding")
+    except (subprocess.CalledProcessError, ValueError):
+        cur_name, cur_cmd, cur_binding = "", "", ""
+
+    changed = (
+        is_new
+        or cur_name != SHORTCUT_NAME
+        or cur_cmd != SHORTCUT_COMMAND
+        or cur_binding != SHORTCUT_BINDING
+    )
+    if not changed:
+        return
+
+    try:
+        if cur_name != SHORTCUT_NAME:
+            run_gsettings("set", entry_schema, "name", encode_str(SHORTCUT_NAME))
+        if cur_cmd != SHORTCUT_COMMAND:
+            run_gsettings("set", entry_schema, "command", encode_str(SHORTCUT_COMMAND))
+        if cur_binding != SHORTCUT_BINDING:
+            run_gsettings("set", entry_schema, "binding", encode_str(SHORTCUT_BINDING))
+        if is_new:
+            new_paths = list(custom_paths)
+            new_paths.append(target_path)
+            run_gsettings("set", parent_schema, parent_key, encode_strv(new_paths))
+        print(f"Atajo {SHORTCUT_BINDING} -> {SHORTCUT_COMMAND} configurado en GNOME.")
+    except subprocess.CalledProcessError:
+        print(
+            "No se pudo guardar el atajo de Ulauncher en GNOME (¿sesión sin DBus?).",
+            file=sys.stderr,
+        )
+
+
+schemas = list_schemas()
+if "org.cinnamon.desktop.keybindings" in schemas:
+    configure_cinnamon()
+if "org.gnome.settings-daemon.plugins.media-keys" in schemas:
+    configure_gnome()
+PY
+{{- end -}}

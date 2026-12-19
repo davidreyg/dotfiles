@@ -82,20 +82,21 @@ x86_64 basado en `apt`. En equipos con escritorio añade también `virt-manager`
 
 Detalle completo en [QEMU/KVM](features/qemu-kvm.md).
 
-### Albert — `run_onchange_before_15_install_albert.sh.tmpl`
+### Ulauncher — `run_onchange_before_15_install_ulauncher.sh.tmpl`
 
-Instala el lanzador desde el repositorio oficial de openSUSE Build Service.
+Reemplaza a Albert e instala Ulauncher v5 estable (`5.16.3`) desde el `.deb` oficial de GitHub
+Releases junto con `wmctrl`.
 
-- Solo Linux y **no headless**.
-- Si `albert` ya existe (`command -v`), sale sin hacer nada.
-- Ramas por distro:
-  - Ubuntu: `xUbuntu_24.04`, `xUbuntu_22.04`, `xUbuntu_20.04` según `ubuntuCodename`, con fallback a
-    `versionID`.
-  - Debian: `Debian_<versionID>`.
-  - RHEL/CentOS/Alma/Rocky: repositorio `CentOS_9_Stream` + EPEL.
-- Añade la clave GPG en `/etc/apt/trusted.gpg.d/` y el repo en `/etc/apt/sources.list.d/`.
+- Solo Linux basado en `apt`, no efímero y **no headless**.
+- Si `albert` o su repositorio/clave OBS siguen presentes, los limpia automáticamente antes de
+  instalar Ulauncher.
+- Comprueba la versión instalada con `dpkg-query` y `dpkg --compare-versions`: si `ulauncher` ya
+  está en `>= 5.16.3` y `wmctrl` está instalado, sale sin descargar nada.
+- `run_after_85_configure-ulauncher.sh.tmpl` habilita el inicio automático (`ulauncher.service` si
+  existe o `~/.config/autostart/ulauncher.desktop`) y registra `Ctrl+Space` → `ulauncher-toggle` en
+  Cinnamon y GNOME, tolerando sesiones sin DBus.
 
-Detalle completo en [Albert](features/albert.md).
+Detalle completo en [Ulauncher](features/ulauncher.md).
 
 ### Teclado Fn — `run_onchange_before_16_fix_apple_fnkeys.sh.tmpl`
 

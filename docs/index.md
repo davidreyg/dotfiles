@@ -35,7 +35,7 @@ La documentación es **modular**: cada funcionalidad tiene su propia página en
 | [Zsh + Zinit](features/zsh.md) | Estable | Historial, autosugerencias, resaltado, completados y plugins. |
 | [Starship](features/starship.md) | Estable | Prompt instalado y cargado de forma diferida. |
 | [mise](features/mise.md) | Estable | Gestor de runtimes con autocompletado. |
-| [Albert](features/albert.md) | Estable | Lanzador gráfico desde el repo oficial de openSUSE. |
+| [Ulauncher](features/ulauncher.md) | Estable | Lanzador gráfico compatible con Wayland/X11 desde `.deb` oficial, con autostart y `Ctrl+Space`. |
 | [rbw](features/rbw.md) | Estable | Bitwarden + agente SSH. |
 | [Teclado Apple / Fn](features/teclado-apple.md) | Estable | `fnmode=2` para que F1-F12 funcionen sin Fn. |
 | [Docker Engine + Compose](features/docker.md) | Estable | `docker-ce` + plugin Compose desde el repositorio oficial. |

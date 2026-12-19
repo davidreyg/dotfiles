@@ -47,7 +47,7 @@ basta con `chezmoi apply`.
 
 ## Instalación
 
-El script corre **después** de los paquetes base (paso 10) y antes de Albert (paso 15), porque
+El script corre **después** de los paquetes base (paso 10) y antes de Ulauncher (paso 15), porque
 necesita `curl` y `apt`.
 
 1. Si `docker` y `docker compose` ya funcionan, sale sin cambios.
@@ -173,7 +173,7 @@ Después: `sudo systemctl restart docker`.
   usuario puede montar el sistema de archivos del host. La alternativa es
   [rootless mode](https://docs.docker.com/engine/security/rootless/), pendiente en el
   [roadmap](../roadmap.md).
-- **Sin gate de headless**: a diferencia de Albert o las fuentes, Docker no necesita GUI.
+- **Sin gate de headless**: a diferencia de Ulauncher o las fuentes, Docker no necesita GUI.
 - **No se gestiona `daemon.json`** para no imponer una configuración de red global.
 
 ## Referencias

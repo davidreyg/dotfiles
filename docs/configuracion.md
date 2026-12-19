@@ -31,10 +31,10 @@ El template está dividido en nueve secciones comentadas:
 | `machine_type` | string | `personal`, `work`, `ephemeral` | Documentación, decisiones futuras |
 | `personal` | bool | `machine_type == "personal"` | Reservado para secretos personales |
 | `work` | bool | `machine_type == "work"` | Reservado para configuración laboral |
-| `is_headless` | bool | detectado / forzado | `xclip`, fuentes, Albert, Plank Reloaded, VS Code, fnkeys |
+| `is_headless` | bool | detectado / forzado | `xclip`, fuentes, Ulauncher, Plank Reloaded, VS Code, fnkeys |
 | `ephemeral` | bool | detectado | externals, scripts de GUI, `chsh` |
-| `is_ubuntu_like` | bool | Ubuntu y derivadas | externals, `btop`, Albert, Plank Reloaded (Noble), VS Code |
-| `is_apt_based` | bool | Ubuntu + Debian + Raspbian | script de paquetes `apt` |
+| `is_ubuntu_like` | bool | Ubuntu y derivadas | externals, `btop`, Flatpak/Remmina/NormCap, Plank Reloaded (Noble), VS Code |
+| `is_apt_based` | bool | Ubuntu + Debian + Raspbian | paquetes `apt`, Docker, QEMU/KVM, Ulauncher |
 | `osid` | string | `linux-linuxmint`, `darwin`, … | Diagnóstico y gating |
 | `hostname` | string | hostname efectivo | Diagnóstico |
 | `email` | string | correo | `[data]` (el `.gitconfig` lo tiene fijo) |
