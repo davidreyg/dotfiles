@@ -59,10 +59,11 @@ No añade variables nuevas a `[data]`, así que en máquinas existentes basta co
      temporal legible por `_apt` (`0755`), actualiza el índice APT e instala el `.deb` y `wmctrl`
      con `apt-get install -y`.
 3. **Configuración post-instalación** (`run_after_85_configure-ulauncher.sh.tmpl`):
-   - **Inicio automático**: si el paquete provee `ulauncher.service`, habilita la unidad de usuario
-     con `systemctl --user enable ulauncher.service` (y la arranca si hay sesión gráfica activa). Si
-     no existe esa unidad, crea `~/.config/autostart/ulauncher.desktop` con
-     `/usr/bin/ulauncher --hide-window`.
+   - **Inicio automático**: escribe `~/.config/autostart/ulauncher.desktop` (estándar XDG con
+     `Exec=env GDK_BACKEND=x11 /usr/bin/ulauncher --autostart-method-xdg --hide-window` y
+     `X-GNOME-Autostart-enabled=true`), el mismo formato que usan *Aplicaciones al inicio* de
+     Linux Mint y las preferencias del propio Ulauncher. Si `ulauncher.service` estaba habilitado en
+     systemd de usuario, lo deshabilita para evitar conflictos o arranques duplicados.
    - **Atajo global**: registra un atajo personalizado `Ulauncher` con comando `ulauncher-toggle` y
      combinación `Ctrl+Space` (`<Primary>space`) en Cinnamon (`org.cinnamon.desktop.keybindings`) y
      GNOME (`org.gnome.settings-daemon.plugins.media-keys`), preservando todos los atajos
@@ -90,7 +91,7 @@ ls -la /etc/apt/sources.list.d/home:manuelschneid3r.list 2>/dev/null || echo "re
 Comprobar inicio automático y atajo:
 
 ```bash
-systemctl --user is-enabled ulauncher.service 2>/dev/null || cat ~/.config/autostart/ulauncher.desktop
+cat ~/.config/autostart/ulauncher.desktop
 gsettings get org.cinnamon.desktop.keybindings custom-list 2>/dev/null || true
 gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings 2>/dev/null || true
 ```
@@ -144,6 +145,12 @@ Ulauncher.
   sesiones Wayland); v6 sigue en beta y cambia la API de extensiones.
 - **Versión fijada en el script**: igual que Tela Circle y Agata GTK, evita llamadas a la API de
   GitHub durante el renderizado y garantiza actualizaciones controladas al cambiar `VERSION`.
+- **XDG autostart (`~/.config/autostart/ulauncher.desktop`) en lugar de `ulauncher.service`**:
+  la unidad `ulauncher.service` que trae el `.deb` depende de `graphical-session.target`, que
+  Cinnamon en Linux Mint no activa al iniciar sesión. Usar `~/.config/autostart/ulauncher.desktop`
+  con `X-GNOME-Autostart-enabled=true` y `Exec=env GDK_BACKEND=x11 /usr/bin/ulauncher
+  --autostart-method-xdg --hide-window` funciona en Cinnamon, GNOME y otros escritorios, aparece en
+  *Aplicaciones al inicio* y mantiene sincronizado el interruptor *Launch at Login* de Ulauncher.
 - **`customN` + `__dummy__` en Cinnamon**: `KeybindingTable.py` de Cinnamon espera identificadores
   `custom0`, `custom1`, … (parsea el sufijo numérico con `int()`) y recarga los atajos al detectar
   cambios en `custom-list`, por lo que el script sigue exactamente ese contrato para no romper el

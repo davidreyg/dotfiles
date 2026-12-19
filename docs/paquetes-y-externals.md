@@ -92,9 +92,9 @@ Releases junto con `wmctrl`.
   instalar Ulauncher.
 - Comprueba la versión instalada con `dpkg-query` y `dpkg --compare-versions`: si `ulauncher` ya
   está en `>= 5.16.3` y `wmctrl` está instalado, sale sin descargar nada.
-- `run_after_85_configure-ulauncher.sh.tmpl` habilita el inicio automático (`ulauncher.service` si
-  existe o `~/.config/autostart/ulauncher.desktop`) y registra `Ctrl+Space` → `ulauncher-toggle` en
-  Cinnamon y GNOME, tolerando sesiones sin DBus.
+- `run_after_85_configure-ulauncher.sh.tmpl` configura el inicio automático vía XDG en
+  `~/.config/autostart/ulauncher.desktop` (deshabilitando `ulauncher.service` si estaba activo) y
+  registra `Ctrl+Space` → `ulauncher-toggle` en Cinnamon y GNOME, tolerando sesiones sin DBus.
 
 Detalle completo en [Ulauncher](features/ulauncher.md).
 

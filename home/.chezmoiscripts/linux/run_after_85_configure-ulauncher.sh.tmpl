@@ -8,60 +8,43 @@ if ! command -v ulauncher >/dev/null 2>&1; then
     exit 0
 fi
 
-# 1. Inicio automático: usa ulauncher.service si el paquete lo incluye; si no,
-# crea la entrada XDG en ~/.config/autostart/ulauncher.desktop.
+# 1. Inicio automático vía XDG (~/.config/autostart/ulauncher.desktop).
+# En Linux Mint/Cinnamon no se activa graphical-session.target, así que
+# ulauncher.service de systemd no arranca al iniciar sesión; XDG autostart
+# funciona en Cinnamon, GNOME y el resto de escritorios y coincide con lo que
+# gestiona Ulauncher y "Aplicaciones al inicio".
 CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 AUTOSTART_DIR="$CONFIG_HOME/autostart"
 AUTOSTART_FILE="$AUTOSTART_DIR/ulauncher.desktop"
-USER_SYSTEMD_UNIT=""
 
-for candidate in \
-    "/usr/lib/systemd/user/ulauncher.service" \
-    "/lib/systemd/user/ulauncher.service" \
-    "$CONFIG_HOME/systemd/user/ulauncher.service"; do
-    if [ -f "$candidate" ]; then
-        USER_SYSTEMD_UNIT="$candidate"
-        break
+if command -v systemctl >/dev/null 2>&1 && systemctl --user is-enabled ulauncher.service >/dev/null 2>&1; then
+    if systemctl --user disable ulauncher.service >/dev/null 2>&1; then
+        printf 'Servicio redundante ulauncher.service deshabilitado.\n'
     fi
-done
+fi
 
-if [ -n "$USER_SYSTEMD_UNIT" ] && command -v systemctl >/dev/null 2>&1; then
-    if ! systemctl --user is-enabled ulauncher.service >/dev/null 2>&1; then
-        if systemctl --user enable ulauncher.service >/dev/null 2>&1; then
-            printf 'Servicio de usuario ulauncher.service habilitado.\n'
-        else
-            printf 'No se pudo habilitar ulauncher.service (¿sesión sin systemd de usuario?).\n' >&2
-        fi
-    fi
-
-    if [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; then
-        if ! systemctl --user is-active --quiet ulauncher.service 2>/dev/null; then
-            systemctl --user start ulauncher.service >/dev/null 2>&1 || true
-        fi
-    fi
-else
-    mkdir -p "$AUTOSTART_DIR"
-    desired_desktop=$(cat <<'EOF'
+mkdir -p "$AUTOSTART_DIR"
+desired_desktop=$(cat <<'EOF'
 [Desktop Entry]
-Type=Application
 Name=Ulauncher
 Comment=Application launcher for Linux
-Exec=/usr/bin/ulauncher --hide-window
+GenericName=Launcher
+Categories=GNOME;GTK;Utility;
+TryExec=/usr/bin/ulauncher
+Exec=env GDK_BACKEND=x11 /usr/bin/ulauncher --autostart-method-xdg --hide-window
 Icon=ulauncher
-NoDisplay=true
-StartupNotify=false
 Terminal=false
-Categories=Utility;
+Type=Application
+X-GNOME-Autostart-enabled=true
 EOF
 )
-    current_desktop=""
-    if [ -f "$AUTOSTART_FILE" ]; then
-        current_desktop=$(cat "$AUTOSTART_FILE")
-    fi
-    if [ "$current_desktop" != "$desired_desktop" ]; then
-        printf '%s\n' "$desired_desktop" > "$AUTOSTART_FILE"
-        printf 'Inicio automático de Ulauncher configurado en %s.\n' "$AUTOSTART_FILE"
-    fi
+current_desktop=""
+if [ -f "$AUTOSTART_FILE" ]; then
+    current_desktop=$(cat "$AUTOSTART_FILE")
+fi
+if [ "$current_desktop" != "$desired_desktop" ]; then
+    printf '%s\n' "$desired_desktop" > "$AUTOSTART_FILE"
+    printf 'Inicio automático de Ulauncher configurado en %s.\n' "$AUTOSTART_FILE"
 fi
 
 # 2. Atajo global del entorno (Ctrl+Space -> ulauncher-toggle) para compatibilidad
