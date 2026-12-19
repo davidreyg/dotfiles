@@ -14,8 +14,9 @@ Reemplaza por completo a Albert por [Ulauncher](https://ulauncher.io/) (rama est
 actualmente `5.16.3`), un lanzador de aplicaciones con soporte para Wayland y X11. Instala el
 paquete `.deb` oficial desde GitHub Releases junto con `wmctrl`, limpia automáticamente restos de
 Albert si estaba instalado, configura el inicio automático al entrar en sesión, desactiva el atajo
-interno de Ulauncher (`Ctrl+Space`) y registra un único atajo global `Alt+Space` apuntando a
-`ulauncher-toggle` en Cinnamon y GNOME.
+interno de Ulauncher (`Ctrl+Space`), registra un único atajo global `Alt+Space` apuntando a
+`ulauncher-toggle` en Cinnamon y GNOME e instala la extensión **Bluetooth Manager** como external
+`git-repo` en `~/.local/share/ulauncher/extensions/`.
 
 ## Estado
 
@@ -29,6 +30,7 @@ interno de Ulauncher (`Ctrl+Space`) y registra un único atajo global `Alt+Space
 | --- | --- |
 | `home/.chezmoiscripts/linux/run_onchange_before_15_install_ulauncher.sh.tmpl` | Limpia Albert/OBS e instala `ulauncher` (`.deb` oficial) y `wmctrl` |
 | `home/.chezmoiscripts/linux/run_after_85_configure-ulauncher.sh.tmpl` | Configura autostart XDG, desactiva `hotkey-show-app` interno y registra `Alt+Space` → `ulauncher-toggle` en Cinnamon/GNOME |
+| `home/.chezmoiexternal.toml.tmpl` | Clona la extensión Bluetooth Manager (`com.github.fahchouchsm.ulauncher-bluetooth-manager-extention`) como external `git-repo` |
 | `docs/features/ulauncher.md` | Esta documentación |
 
 ## Variables y condiciones
@@ -105,6 +107,39 @@ gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings 2>
 Al pulsar `Alt+Space` en el escritorio (tanto en Wayland como en X11) debe abrirse y cerrarse
 Ulauncher, mientras `Ctrl+Space` queda libre para otras aplicaciones.
 
+Comprobar la extensión Bluetooth Manager:
+
+```bash
+ls -la ~/.local/share/ulauncher/extensions/com.github.fahchouchsm.ulauncher-bluetooth-manager-extention
+command -v bluetoothctl
+```
+
+Reinicia Ulauncher si estaba abierto y escribe `bl` para listar y conectar/desconectar dispositivos
+Bluetooth emparejados.
+
+## Extensiones
+
+### Bluetooth Manager
+
+Gestionada vía `home/.chezmoiexternal.toml.tmpl` (`type = "git-repo"`, `refreshPeriod = "168h"`)
+con el mismo gate que Ulauncher (`linux`, `not .ephemeral`, `not .is_headless`, `.is_apt_based`),
+clonada en `~/.local/share/ulauncher/extensions/com.github.fahchouchsm.ulauncher-bluetooth-manager-extention`.
+
+- **Requisito**: `bluetoothctl` (paquete `bluez`, preinstalado en escritorios Ubuntu/Linux Mint). No
+  requiere dependencias Python adicionales.
+- **Keywords por defecto**:
+
+  | Keyword | Acción |
+  | --- | --- |
+  | `bl` | Listar dispositivos emparejados y conectar o desconectar uno. |
+  | `bf` | Listar dispositivos emparejados y olvidar uno. |
+  | `bs` | Escanear dispositivos cercanos y emparejar uno. |
+
+- **Actualizar**: automáticamente cada 7 días al ejecutar `chezmoi apply`, o al momento con
+  `chezmoi apply --refresh-externals`.
+- **Personalizar keywords**: desde las preferencias de Ulauncher (*Extensions → Bluetooth Manager*);
+  chezmoi no sobreescribe las preferencias de extensión en `~/.config/ulauncher/ext_preferences/`.
+
 ## Configuración
 
 - **Atajo global del escritorio**: `Alt+Space` (`<Alt>space`) ejecutando `ulauncher-toggle`.
@@ -120,6 +155,9 @@ Ulauncher, mientras `Ctrl+Space` queda libre para otras aplicaciones.
 1. Elimina del origen:
    - `home/.chezmoiscripts/linux/run_onchange_before_15_install_ulauncher.sh.tmpl`
    - `home/.chezmoiscripts/linux/run_after_85_configure-ulauncher.sh.tmpl`
+   - El bloque de la extensión Bluetooth Manager en `home/.chezmoiexternal.toml.tmpl` (si solo quieres
+     quitar la extensión, basta con eliminar ese bloque y borrar
+     `~/.local/share/ulauncher/extensions/com.github.fahchouchsm.ulauncher-bluetooth-manager-extention`).
 2. Desinstala el paquete y limpia el inicio automático:
 
    ```bash
@@ -166,3 +204,4 @@ Ulauncher, mientras `Ctrl+Space` queda libre para otras aplicaciones.
 
 - [Sitio oficial de Ulauncher](https://ulauncher.io/)
 - [Releases oficiales en GitHub](https://github.com/Ulauncher/Ulauncher/releases)
+- [Bluetooth Manager para Ulauncher](https://github.com/fahchouchsm/ulauncher-bluetooth-manager-extention)

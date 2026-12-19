@@ -96,6 +96,8 @@ Releases junto con `wmctrl`.
   `~/.config/autostart/ulauncher.desktop` (deshabilitando `ulauncher.service` si estaba activo),
   desactiva `hotkey-show-app` en `settings.json`, libera `<Alt>space` de `activate-window-menu` y
   registra `Alt+Space` → `ulauncher-toggle` en Cinnamon y GNOME, tolerando sesiones sin DBus.
+- La extensión **Bluetooth Manager** (`fahchouchsm/ulauncher-bluetooth-manager-extention`) se instala
+  vía `.chezmoiexternal.toml.tmpl` (`type = "git-repo"`) con el mismo gate.
 
 Detalle completo en [Ulauncher](features/ulauncher.md).
 
@@ -308,6 +310,7 @@ Cambia el shell de login a `/usr/bin/zsh` con `chsh`. Sale sin error cuando:
 | `~/.local/share/zinit/zinit.git` | `zdharma-continuum/zinit` | 168 h | `is_ubuntu_like` |
 | `~/.local/share/fonts/MesloLGS NF *.ttf` | `romkatv/powerlevel10k-media` | 168 h | no ephemeral y no headless |
 | `~/.icons/claude-cursors` | `justinnguyen1073-creator/claude-cursors` (asset de la última release) | 168 h | Linux, no ephemeral y no headless |
+| `~/.local/share/ulauncher/extensions/com.github.fahchouchsm.ulauncher-bluetooth-manager-extention` | `fahchouchsm/ulauncher-bluetooth-manager-extention` (`git-repo`) | 168 h | Linux, `is_apt_based`, no ephemeral y no headless |
 
 Notas:
 

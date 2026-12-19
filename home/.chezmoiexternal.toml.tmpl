@@ -116,6 +116,15 @@
     refreshPeriod = "168h"
 {{- end }}
 
+{{- if and (eq .chezmoi.os "linux") (not .is_headless) .is_apt_based }}
+
+# Extensión Bluetooth Manager para Ulauncher (keywords: bl, bf, bs).
+[".local/share/ulauncher/extensions/com.github.fahchouchsm.ulauncher-bluetooth-manager-extention"]
+    type = "git-repo"
+    url = "https://github.com/fahchouchsm/ulauncher-bluetooth-manager-extention.git"
+    refreshPeriod = "168h"
+{{- end }}
+
 # [".oh-my-zsh"]
 #     type = "archive"
 #     url = "https://github.com/ohmyzsh/ohmyzsh/archive/master.tar.gz"
