@@ -52,6 +52,7 @@ La documentación es **modular**: cada funcionalidad tiene su propia página en
 | [Bridge LAN (KVM)](features/lan-bridge.md) | Estable | Comando configurable `setup-lan-bridge` para crear `br0` + esclava Ethernet + red en `libvirt`. |
 | [Brave Browser](features/brave.md) | Estable | Navegador instalado desde el repositorio APT oficial DEB822. |
 | [Stremio](features/stremio.md) | Estable | Aplicación de streaming instalada por usuario desde Flathub. |
+| [GitHub y GitLab CLI (gh / glab)](features/git-clis.md) | Estable | Clientes CLI oficiales `gh` y `glab` gestionados con `mise` + autocompletados de Zsh. |
 
 ## Cómo se publica
 

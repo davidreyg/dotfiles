@@ -1,5 +1,7 @@
 [tools]
 bun = "latest"
+gh = "latest"
+glab = "latest"
 java = "zulu-8"
 maven = "latest"
 node = "26.12.1"

@@ -268,11 +268,11 @@ fi
 
 ### mise — `run_after_30_setup_mise.sh`
 
-No instala mise (eso lo hace el external); solo genera el autocompletado de Zsh si el binario existe.
+No instala mise (eso lo hace el external); genera el autocompletado `_mise`, ejecuta
+`mise install --yes` cuando existe `~/.config/mise/config.toml` (instalando herramientas como `gh`
+y `glab`) y genera los autocompletados `_gh` y `_glab` en `~/.local/share/zsh/site-functions/`.
 
-```bash
-"$HOME/.local/bin/mise" completion zsh --install
-```
+Detalle en [mise](features/mise.md) y [GitHub y GitLab CLI (gh / glab)](features/git-clis.md).
 
 ### Fuentes del sistema y terminal — `run_after_35_configure-fonts.sh.tmpl`
 
@@ -322,7 +322,7 @@ Notas:
 - Claude Cursors sí usa external porque su release publica un asset listo para extraer. Ocupa ~223 MB
   (53 archivos y 96 symlinks) y usa `exact = true` sobre `~/.icons/claude-cursors`, así que no toca
   otros temas de `~/.icons`.
-- Hay entradas comentadas (`gh`, `glow`, `golangci-lint`, `jj`, `uv`, oh-my-zsh) como referencia.
+- Hay entradas comentadas (`gh`, `golangci-lint`, `jj`, `uv`, oh-my-zsh) como referencia.
 
 ### Añadir un external
 

@@ -33,6 +33,7 @@ implicados, variables y condiciones, verificación, desactivación y notas de di
 | [Bridge LAN (KVM)](lan-bridge.md) | Estable | Comando configurable `setup-lan-bridge` para crear `br0` + esclava Ethernet + red en `libvirt`. |
 | [Brave Browser](brave.md) | Estable | Navegador instalado desde el repositorio APT oficial DEB822. |
 | [Stremio](stremio.md) | Estable | Aplicación de streaming instalada por usuario desde Flathub. |
+| [GitHub y GitLab CLI (gh / glab)](git-clis.md) | Estable | Clientes CLI oficiales `gh` y `glab` gestionados con `mise` + autocompletados de Zsh. |
 
 Para añadir una página nueva:
 
