@@ -3,14 +3,158 @@
 
 set -eufo pipefail
 
-THEME="claude-cursors"
+BASE_THEME="claude-cursors"
+BASE_DIR="$HOME/.icons/$BASE_THEME"
+THEME="claude-cursors-teardrop"
 THEME_DIR="$HOME/.icons/$THEME"
+STAMP_FILE="$THEME_DIR/.source-sha256"
+GENERATOR_VERSION="v1"
 
-# El external descarga y extrae el tema antes de los scripts run_after. Si por
-# alguna razón no está, se avisa pero no se rompe el apply.
-if [ ! -f "$THEME_DIR/index.theme" ]; then
-    printf 'No se encontró %s; se omite la selección del cursor.\n' "$THEME_DIR" >&2
+# El external descarga y extrae el tema base antes de los scripts run_after.
+# Si por alguna razón no está completo, se avisa sin romper el apply.
+if [ ! -f "$BASE_DIR/index.theme" ] \
+    || [ ! -f "$BASE_DIR/cursors/left_ptr" ] \
+    || [ ! -f "$BASE_DIR/cursors/pointer" ]; then
+    printf 'No se encontró %s completo; se omite la selección del cursor.\n' "$BASE_DIR" >&2
     exit 0
+fi
+
+if ! command -v python3 >/dev/null 2>&1; then
+    printf 'python3 no está disponible; no se puede generar %s.\n' "$THEME" >&2
+    exit 0
+fi
+
+# Calcula una huella de los dos cursores origen y la versión del generador
+# para regenerar el tema derivado solo cuando cambie la release upstream.
+source_hash=$(
+    {
+        printf '%s\n' "$GENERATOR_VERSION"
+        sha256sum "$BASE_DIR/cursors/left_ptr" "$BASE_DIR/cursors/pointer"
+    } | sha256sum | awk '{print $1}'
+)
+
+current_hash=""
+if [ -f "$STAMP_FILE" ]; then
+    current_hash=$(cat "$STAMP_FILE")
+fi
+
+if [ "$current_hash" != "$source_hash" ] \
+    || [ ! -f "$THEME_DIR/index.theme" ] \
+    || [ ! -f "$THEME_DIR/cursors/left_ptr" ] \
+    || [ ! -L "$THEME_DIR/cursors/pointer" ]; then
+    python3 - "$BASE_DIR" "$THEME_DIR" "$source_hash" <<'PY'
+import os
+import shutil
+import struct
+import sys
+
+base_dir, theme_dir, source_hash = sys.argv[1], sys.argv[2], sys.argv[3]
+base_name = os.path.basename(base_dir)
+base_cursors = os.path.join(base_dir, "cursors")
+pointer_src = os.path.join(base_cursors, "pointer")
+
+# Extrae el último frame de cada tamaño del cursor `pointer` original
+# (la gota fija) y lo empaqueta como un Xcursor estático para `left_ptr`.
+with open(pointer_src, "rb") as f:
+    data = f.read()
+
+magic, header_size, _version, ntoc = struct.unpack_from("<4sIII", data, 0)
+if magic != b"Xcur":
+    raise RuntimeError(f"Formato Xcursor inválido en {pointer_src}")
+
+last_frames = {}
+pos = header_size
+for _ in range(ntoc):
+    ctype, subtype, offset = struct.unpack_from("<III", data, pos)
+    pos += 12
+    if ctype == 0xFFFD0002:
+        (
+            _ch_hdr,
+            _ch_type,
+            _ch_sub,
+            _ch_ver,
+            width,
+            height,
+            xhot,
+            yhot,
+            _delay,
+        ) = struct.unpack_from("<9I", data, offset)
+        pixels = data[offset + 36 : offset + 36 + width * height * 4]
+        last_frames[subtype] = (width, height, xhot, yhot, pixels)
+
+if not last_frames:
+    raise RuntimeError(f"No se encontraron frames de imagen en {pointer_src}")
+
+sizes = sorted(last_frames)
+toc_entries = []
+chunks = []
+chunk_offset = 16 + 12 * len(sizes)
+for size in sizes:
+    width, height, xhot, yhot, pixels = last_frames[size]
+    toc_entries.append(struct.pack("<III", 0xFFFD0002, size, chunk_offset))
+    chunk = struct.pack(
+        "<9I", 36, 0xFFFD0002, size, 1, width, height, xhot, yhot, 50
+    ) + pixels
+    chunks.append(chunk)
+    chunk_offset += len(chunk)
+
+left_ptr_bytes = (
+    struct.pack("<4sIII", b"Xcur", 16, 0x10000, len(sizes))
+    + b"".join(toc_entries)
+    + b"".join(chunks)
+)
+
+tmp_dir = f"{theme_dir}.tmp"
+if os.path.lexists(tmp_dir):
+    shutil.rmtree(tmp_dir)
+
+try:
+    tmp_cursors = os.path.join(tmp_dir, "cursors")
+    os.makedirs(tmp_cursors, exist_ok=True)
+
+    with open(os.path.join(tmp_cursors, "left_ptr"), "wb") as f:
+        f.write(left_ptr_bytes)
+
+    # `pointer` reutiliza el `left_ptr` original (asterisco animado).
+    os.symlink(
+        os.path.join("..", "..", base_name, "cursors", "left_ptr"),
+        os.path.join(tmp_cursors, "pointer"),
+    )
+
+    # Replica el resto del tema con symlinks relativos (~150 KB en disco).
+    for entry in os.scandir(base_cursors):
+        if entry.name in ("left_ptr", "pointer"):
+            continue
+        dst = os.path.join(tmp_cursors, entry.name)
+        if entry.is_symlink():
+            os.symlink(os.readlink(entry.path), dst)
+        else:
+            os.symlink(
+                os.path.join("..", "..", base_name, "cursors", entry.name),
+                dst,
+            )
+
+    index_content = (
+        "[Icon Theme]\n"
+        "Name=Claude Cursors Teardrop\n"
+        "Comment=Claude Cursors with static teardrop default pointer and animated spark link pointer\n"
+        f"Inherits={base_name},breeze_cursors\n"
+    )
+    with open(os.path.join(tmp_dir, "index.theme"), "w", encoding="utf-8") as f:
+        f.write(index_content)
+
+    with open(os.path.join(tmp_dir, ".source-sha256"), "w", encoding="utf-8") as f:
+        f.write(f"{source_hash}\n")
+
+    if os.path.lexists(theme_dir):
+        shutil.rmtree(theme_dir)
+    os.rename(tmp_dir, theme_dir)
+except Exception:
+    if os.path.lexists(tmp_dir):
+        shutil.rmtree(tmp_dir)
+    raise
+PY
+    printf 'Generado tema de cursores derivado %s\n' "$THEME_DIR"
 fi
 
 if ! command -v gsettings >/dev/null 2>&1; then

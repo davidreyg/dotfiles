@@ -10,9 +10,12 @@ render_with_liquid: false
 
 ## Qué hace
 
-Instala el tema de cursores animado [Claude Cursors](https://github.com/justinnguyen1073-creator/claude-cursors)
-y lo deja seleccionado en Cinnamon y GNOME. El puntero es el *spark* de Claude y los cursores de
-ocupado usan la mascota Duet; incluye todos los cursores estándar en 11 tamaños (12–72 px).
+Instala el tema de cursores animado [Claude Cursors](https://github.com/justinnguyen1073-creator/claude-cursors),
+genera la variante derivada `claude-cursors-teardrop` y la deja seleccionada en Cinnamon y GNOME.
+En la variante derivada el puntero por defecto (`left_ptr`) es la **gota fija** extraída del último
+frame de `pointer`, y el cursor de enlaces (`pointer`) usa el **asterisco animado** (`left_ptr`
+original); el resto del tema (incluyendo Duet para estados de ocupado) se reutiliza mediante symlinks
+relativos en los 11 tamaños (12–72 px).
 
 ## Estado
 
@@ -25,8 +28,9 @@ ocupado usan la mascota Duet; incluye todos los cursores estándar en 11 tamaño
 | Archivo | Rol |
 | --- | --- |
 | `home/.chezmoiexternal.toml.tmpl` | Descarga el asset `claude-cursors.tar.xz` de la última release y lo extrae |
-| `home/.chezmoiscripts/linux/run_after_60_set-cursor-theme.sh.tmpl` | Selecciona `claude-cursors` con `gsettings` |
-| `~/.icons/claude-cursors` | Tema instalado (53 archivos y 96 symlinks, ~223 MB) |
+| `home/.chezmoiscripts/linux/run_after_60_set-cursor-theme.sh.tmpl` | Genera `~/.icons/claude-cursors-teardrop` (idempotente vía SHA-256) y lo selecciona con `gsettings` |
+| `~/.icons/claude-cursors` | Tema base upstream intacto (53 archivos y 96 symlinks, ~223 MB) |
+| `~/.icons/claude-cursors-teardrop` | Tema derivado (~150 KB: `left_ptr` estático + symlinks relativos al tema base) |
 
 ## Variables y condiciones
 
@@ -55,45 +59,56 @@ No añade claves nuevas a `[data]`: usa las existentes.
    archivos obsoletos dentro de `~/.icons/claude-cursors` cuando cambia la release. El resto de
    `~/.icons` no se toca.
 
-2. El script `run_after_60` selecciona el tema en Cinnamon y GNOME:
+2. El script `run_after_60` genera `~/.icons/claude-cursors-teardrop` a partir de `~/.icons/claude-cursors`
+   (solo cuando cambia el SHA-256 de `left_ptr` o `pointer`, guardado en `.source-sha256`):
+   - Extrae con `python3` (`struct`) el último frame de cada uno de los 11 tamaños de `cursors/pointer`
+     y escribe un binario Xcursor estático en `claude-cursors-teardrop/cursors/left_ptr` (~146 KB).
+   - Crea el symlink `cursors/pointer -> ../../claude-cursors/cursors/left_ptr` (asterisco animado).
+   - Replica los symlinks internos (`default`, `arrow`, `hand`, `pointing_hand`, etc.) y enlaza el resto
+     de cursores mediante symlinks relativos al tema base.
+   - Escribe `index.theme` con `Inherits=claude-cursors,breeze_cursors`.
+
+3. Por último selecciona `claude-cursors-teardrop` en Cinnamon y GNOME:
 
    ```bash
-   gsettings set org.cinnamon.desktop.interface cursor-theme "'claude-cursors'"
-   gsettings set org.gnome.desktop.interface cursor-theme "'claude-cursors'"
+   gsettings set org.cinnamon.desktop.interface cursor-theme "'claude-cursors-teardrop'"
+   gsettings set org.gnome.desktop.interface cursor-theme "'claude-cursors-teardrop'"
    ```
 
 No cambia `cursor-size`: se respeta el tamaño actual del escritorio (el tema incluye 12–72 px y
-Xcursor elige el más cercano). Si el tema no existe, el script avisa y sale con 0.
+Xcursor elige el más cercano). Si el tema base no está completo o falta `python3`, el script avisa y sale con 0.
 
 ## Verificación
 
 ```bash
-ls ~/.icons/claude-cursors/index.theme
-find ~/.icons/claude-cursors -type f | wc -l          # 53
-find ~/.icons/claude-cursors -type l | wc -l          # 96
-du -sh ~/.icons/claude-cursors                        # ~223 MB
-gsettings get org.cinnamon.desktop.interface cursor-theme   # 'claude-cursors'
-gsettings get org.gnome.desktop.interface cursor-theme      # 'claude-cursors'
+ls ~/.icons/claude-cursors/index.theme ~/.icons/claude-cursors-teardrop/index.theme
+du -sh ~/.icons/claude-cursors ~/.icons/claude-cursors-teardrop   # ~223 MB y ~150 KB
+readlink ~/.icons/claude-cursors-teardrop/cursors/pointer         # ../../claude-cursors/cursors/left_ptr
+gsettings get org.cinnamon.desktop.interface cursor-theme         # 'claude-cursors-teardrop'
+gsettings get org.gnome.desktop.interface cursor-theme            # 'claude-cursors-teardrop'
 ```
 
-Resultado esperado: el tema existe, ocupa ~223 MB y ambos esquemas devuelven `'claude-cursors'`.
-Un segundo `chezmoi apply` no vuelve a descargar hasta que expire `refreshPeriod` o cambie la release.
-Antes del primer apply, `chezmoi status` lista los archivos del external; es normal y queda limpio
-después de aplicarlo.
+Resultado esperado: ambos temas existen (`claude-cursors` intacto y `claude-cursors-teardrop` ocupando
+~150 KB), `chezmoi status` queda limpio y ambos esquemas devuelven `'claude-cursors-teardrop'`.
+Un segundo `chezmoi apply` no vuelve a descargar hasta que expire `refreshPeriod` ni regenera el tema
+derivado mientras no cambie el SHA-256 de los cursores origen.
 
 ## Configuración
 
-- Ruta: `~/.icons/claude-cursors` (la ruta que documenta el upstream y que busca libXcursor).
+- Rutas: `~/.icons/claude-cursors` (tema base gestionado por chezmoi) y
+  `~/.icons/claude-cursors-teardrop` (variante derivada activa; ambos aparecen en *Temas* si quieres
+  alternar).
 - Tamaños incluidos: 12, 18, 24, 30, 36, 42, 48, 54, 60, 66 y 72 px.
-- Herencia: `Inherits=breeze_cursors` en `index.theme`. Linux Mint no trae Breeze por defecto; el
-  tema define los cursores estándar, así que solo se usa como respaldo para nombres no incluidos.
+- Herencia: `Inherits=claude-cursors,breeze_cursors` en la variante derivada (`Inherits=breeze_cursors`
+  en el tema base). Todos los cursores del tema base además se enlazan con symlinks relativos dentro de
+  `cursors/` para evitar problemas de herencia multi-nivel en Electron/Flatpak.
 - Actualización: el external resuelve la última release al renderizar (la consulta a la API de GitHub
-  se cachea 12 h) y `refreshPeriod = "168h"` evita descargar el asset en cada apply. Para fijar una
-  versión concreta, sustituye la URL por la del tag correspondiente.
+  se cachea 12 h) y `refreshPeriod = "168h"` evita descargar el asset en cada apply. Cuando llega una
+  release nueva, `run_after_60` detecta el cambio de hash y regenera `claude-cursors-teardrop`.
 - KDE Plasma no se configura automáticamente: se puede elegir en *Preferencias del sistema* o con
-  `plasma-apply-cursortheme claude-cursors`.
+  `plasma-apply-cursortheme claude-cursors-teardrop`.
 - Aplicaciones Flatpak: si siguen usando el cursor del sistema, se puede forzar con
-  `flatpak override --user --env=XCURSOR_THEME=claude-cursors`.
+  `flatpak override --user --env=XCURSOR_THEME=claude-cursors-teardrop`.
 
 ## Desactivar o eliminar
 
@@ -104,7 +119,7 @@ después de aplicarlo.
    ```bash
    gsettings set org.cinnamon.desktop.interface cursor-theme "'Bibata-Modern-Classic'"
    gsettings set org.gnome.desktop.interface cursor-theme "'Bibata-Modern-Classic'"
-   rm -rf ~/.icons/claude-cursors
+   rm -rf ~/.icons/claude-cursors ~/.icons/claude-cursors-teardrop
    chezmoi apply --dry-run --verbose
    ```
 
@@ -125,8 +140,10 @@ después de aplicarlo.
   declarativo, permite `exact = true` y no hace falta un sello de versión.
 - **Ruta `~/.icons`**: es la que documenta el upstream y la que busca libXcursor; no se usa
   `~/.local/share/icons` para evitar depender de la implementación de XDG de cada sistema.
-- **Script mínimo**: el external no puede cambiar `gsettings`, así que `run_after_60` solo selecciona
-  el tema. No descarga ni copia nada.
+- **Tema derivado sin parchear in-place**: parchear `left_ptr` y `pointer` dentro de
+  `~/.icons/claude-cursors` chocaría con `exact = true` del external y ensuciaría `chezmoi status` en
+  cada apply. Generar `~/.icons/claude-cursors-teardrop` con symlinks relativos mantiene el external
+  limpio, solo añade ~150 KB y no requiere `pycairo`, `Pillow` ni `xcursorgen` (solo `python3` estándar).
 - **`exact = true` acotado**: el external apunta a `~/.icons/claude-cursors`, no a `~/.icons`, así que
   puede limpiar archivos obsoletos del tema sin tocar otros cursores del usuario.
 - **Última release**: se usa `gitHubLatestReleaseAssetURL` y `refreshPeriod = "168h"`. Para fijar una
