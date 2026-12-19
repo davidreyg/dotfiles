@@ -35,6 +35,7 @@ implicados, variables y condiciones, verificación, desactivación y notas de di
 | [Stremio](stremio.md) | Estable | Aplicación de streaming instalada por usuario desde Flathub. |
 | [GitHub y GitLab CLI (gh / glab)](git-clis.md) | Estable | Clientes CLI oficiales `gh` y `glab` gestionados con `mise` + autocompletados de Zsh. |
 | [JetBrains Toolbox](jetbrains-toolbox.md) | Estable | Gestor oficial de IDEs de JetBrains instalado en `~/.local/share/JetBrains/Toolbox/` con acceso `.desktop` (sin autostart forzado). |
+| [Google Antigravity](antigravity.md) | Estable | Instalación oficial Linux (`.tar.gz`), lanzador `.desktop` y comando `update-antigravity` con reemplazo atómico. |
 
 Para añadir una página nueva:
 

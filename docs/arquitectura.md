@@ -76,7 +76,7 @@ chezmoi init
 chezmoi apply
   ├── run_before_*          (10 paquetes, 12 Docker, 14 QEMU/KVM, 15 Ulauncher, 16 teclado, 17 Remmina, 18 NormCap, 19 limpieza Plank, 20 VS Code, 21 Brave, 22 VPN Huaycán, 23 Stremio, 24 JetBrains Toolbox)
   ├── renderiza archivos gestionados
-  └── run_after_*           (20 Starship, 30 mise, 40 Tela Circle, 50 Agata GTK, 60 Claude Cursors, 70 Transparent panels, 80 Mint-Dock, 85 Ulauncher, 90 chsh)
+  └── run_after_*           (20 Starship, 25 Antigravity, 30 mise, 40 Tela Circle, 50 Agata GTK, 60 Claude Cursors, 70 Transparent panels, 80 Mint-Dock, 85 Ulauncher, 90 chsh)
 ```
 
 Puntos clave:
