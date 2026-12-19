@@ -1,0 +1,194 @@
+{{- if and (eq .chezmoi.os "linux") (not .ephemeral) .is_apt_based .personal -}}
+#!/usr/bin/env bash
+
+set -eufo pipefail
+
+# Renderiza /etc/swanctl/conf.d/forticlient_vpn.conf (permisos 0600) para la
+# VPN del Hospital de Huaycán leyendo credenciales desde Bitwarden vía rbw.
+# Nunca almacena secretos en el repositorio.
+
+RBW_ITEM="VPN Hospital Huaycan"
+CONF_DIR="/etc/swanctl/conf.d"
+CONF_FILE="$CONF_DIR/forticlient_vpn.conf"
+
+run_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    elif [ -n "${SUDO_ASKPASS:-}" ]; then
+        sudo -A "$@"
+    else
+        sudo "$@"
+    fi
+}
+
+if ! command -v swanctl >/dev/null 2>&1; then
+    printf 'swanctl no está instalado; se omite la configuración de la VPN del Hospital de Huaycán.\n' >&2
+    exit 0
+fi
+
+if ! command -v python3 >/dev/null 2>&1; then
+    printf 'python3 no está disponible; no se puede renderizar %s.\n' "$CONF_FILE" >&2
+    exit 0
+fi
+
+RBW_BIN=""
+if command -v rbw >/dev/null 2>&1; then
+    RBW_BIN=$(command -v rbw)
+elif [ -x "$HOME/.local/bin/rbw" ]; then
+    RBW_BIN="$HOME/.local/bin/rbw"
+fi
+
+if [ -z "$RBW_BIN" ]; then
+    printf 'rbw no está instalado; ejecuta chezmoi apply después de instalar rbw para configurar %s.\n' "$CONF_FILE" >&2
+    exit 0
+fi
+
+if ! "$RBW_BIN" unlocked >/dev/null 2>&1; then
+    printf 'rbw está bloqueado; ejecuta "rbw unlock && chezmoi apply" para generar %s.\n' "$CONF_FILE" >&2
+    exit 0
+fi
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+chmod 0700 "$tmp"
+
+raw_json="$tmp/entry.json"
+if ! "$RBW_BIN" get --raw "$RBW_ITEM" > "$raw_json" 2>/dev/null; then
+    printf 'No se encontró el ítem "%s" en Bitwarden (rbw). Créalo y vuelve a ejecutar chezmoi apply.\n' "$RBW_ITEM" >&2
+    exit 0
+fi
+
+rendered="$tmp/forticlient_vpn.conf"
+chmod 0600 "$raw_json"
+
+if ! python3 - "$raw_json" "$rendered" <<'PY'
+import json
+import os
+import sys
+
+raw_path, out_path = sys.argv[1], sys.argv[2]
+
+with open(raw_path, "r", encoding="utf-8") as fh:
+    entry = json.load(fh)
+
+data = entry.get("data") or {}
+fields = {}
+for item in entry.get("fields") or []:
+    name = item.get("name")
+    value = item.get("value")
+    if isinstance(name, str) and value is not None:
+        fields[name.strip()] = str(value)
+
+xauth_user = (fields.get("vpn_huaycan_user") or data.get("username") or "").strip()
+xauth_pass = fields.get("vpn_huaycan_password") or data.get("password") or ""
+psk = fields.get("vpn_huaycan_psk") or ""
+remote_addr = (fields.get("vpn_huaycan_remote") or "190.12.83.224").strip()
+local_id = (fields.get("vpn_huaycan_local_id") or "hh").strip()
+remote_ts = (fields.get("vpn_huaycan_remote_ts") or "172.16.0.0/23").strip()
+
+missing = []
+if not xauth_user:
+    missing.append("username (o campo vpn_huaycan_user)")
+if not xauth_pass:
+    missing.append("password (o campo vpn_huaycan_password)")
+if not psk:
+    missing.append("campo vpn_huaycan_psk")
+
+if missing:
+    print(
+        "Faltan valores en el ítem de Bitwarden: " + ", ".join(missing),
+        file=sys.stderr,
+    )
+    sys.exit(2)
+
+
+def esc(value: str) -> str:
+    return value.replace("\\", "\\\\").replace('"', '\\"')
+
+
+template = """connections {
+    fortivpn {
+        version = 1
+        aggressive = yes
+        local_addrs = 0.0.0.0
+        remote_addrs = __REMOTE_ADDR__
+        vips = 0.0.0.0
+        encap = yes
+        dpd_delay = 30s
+        proposals = aes128-sha256-modp1536,aes256-sha256-modp1536
+
+        local {
+            auth = psk
+            id = __LOCAL_ID__
+        }
+        local-xauth {
+            auth = xauth
+            xauth_id = __XAUTH_USER__
+        }
+        remote {
+            auth = psk
+            id = %any
+        }
+        children {
+            net {
+                remote_ts = __REMOTE_TS__
+                esp_proposals = aes128-sha1-modp1536,aes256-sha1-modp1536
+                dpd_action = restart
+                start_action = none
+                updown = /etc/strongswan.d/docker-snat.sh
+            }
+        }
+    }
+}
+
+secrets {
+    ike-fortivpn {
+        secret = "__PSK__"
+    }
+    xauth-hh {
+        id = __XAUTH_USER__
+        secret = "__XAUTH_PASS__"
+    }
+}
+"""
+
+content = (
+    template
+    .replace("__REMOTE_ADDR__", remote_addr)
+    .replace("__LOCAL_ID__", local_id)
+    .replace("__XAUTH_USER__", xauth_user)
+    .replace("__REMOTE_TS__", remote_ts)
+    .replace("__PSK__", esc(psk))
+    .replace("__XAUTH_PASS__", esc(xauth_pass))
+)
+
+fd = os.open(out_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+with os.fdopen(fd, "w", encoding="utf-8") as fh:
+    fh.write(content)
+PY
+then
+    printf 'No se pudo generar %s desde Bitwarden; revisa los campos del ítem "%s".\n' "$CONF_FILE" "$RBW_ITEM" >&2
+    exit 0
+fi
+
+needs_update=0
+if ! run_root test -f "$CONF_FILE"; then
+    needs_update=1
+elif ! run_root cmp -s "$rendered" "$CONF_FILE"; then
+    needs_update=1
+elif [ "$(run_root stat -c '%a' "$CONF_FILE" 2>/dev/null || true)" != "600" ]; then
+    needs_update=1
+fi
+
+if [ "$needs_update" -eq 1 ]; then
+    run_root install -d -m 0755 "$CONF_DIR"
+    run_root install -m 0600 -o root -g root "$rendered" "$CONF_FILE"
+    printf 'Configuración de VPN Hospital de Huaycán actualizada en %s (0600).\n' "$CONF_FILE"
+
+    if run_root swanctl --load-all >/dev/null 2>&1; then
+        printf 'Configuración recargada en strongSwan (swanctl --load-all).\n'
+    else
+        printf 'No se pudo recargar swanctl (¿servicio strongswan-starter detenido?).\n' >&2
+    fi
+fi
+{{- end -}}

@@ -7,7 +7,6 @@
      "fzf"
      "git"
      "git-lfs"
-     "libfuse2"
      "openssh-server"
      "ripgrep"
      "shellcheck"
@@ -43,6 +42,14 @@ PACKAGES=(
 )
 
 {{ $sudo }}apt-get update
+
+# Ubuntu 24.04+ (noble/resolute) y Debian 13+ usan libfuse2t64 tras la transición time64.
+if apt-cache show libfuse2t64 >/dev/null 2>&1; then
+    PACKAGES+=("libfuse2t64")
+else
+    PACKAGES+=("libfuse2")
+fi
+
 {{ $sudo }}apt-get install -y "${PACKAGES[@]}"
 
 {{ if lookPath "snap" }}

@@ -1,0 +1,95 @@
+{{- if and (eq .chezmoi.os "linux") (not .ephemeral) .is_apt_based .personal -}}
+#!/usr/bin/env bash
+
+set -eufo pipefail
+
+# Instala strongSwan + swanctl y despliega el script updown docker-snat.sh
+# para la VPN IPsec del Hospital de Huaycán (solo en máquinas personales).
+
+SNAT_SCRIPT="/etc/strongswan.d/docker-snat.sh"
+
+run_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    elif [ -n "${SUDO_ASKPASS:-}" ]; then
+        sudo -A "$@"
+    else
+        sudo "$@"
+    fi
+}
+
+is_pkg_installed() {
+    local status
+    status=$(dpkg-query -W -f='${Status}' "$1" 2>/dev/null || true)
+    [ "$status" = "install ok installed" ]
+}
+
+MISSING_PKGS=()
+for pkg in strongswan strongswan-swanctl iptables; do
+    if ! is_pkg_installed "$pkg"; then
+        MISSING_PKGS+=("$pkg")
+    fi
+done
+
+if [ "${#MISSING_PKGS[@]}" -gt 0 ]; then
+    run_root apt-get update
+    run_root apt-get install -y "${MISSING_PKGS[@]}"
+fi
+
+if command -v systemctl >/dev/null 2>&1 &&
+    [ "$(ps -p 1 -o comm= 2>/dev/null)" = "systemd" ]; then
+    if systemctl list-unit-files strongswan-starter.service 2>/dev/null | grep -q '^strongswan-starter\.service'; then
+        if ! systemctl is-enabled strongswan-starter.service >/dev/null 2>&1 ||
+            ! systemctl is-active strongswan-starter.service >/dev/null 2>&1; then
+            run_root systemctl enable --now strongswan-starter.service
+        fi
+    fi
+fi
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+cat > "$tmp/docker-snat.sh" <<'EOF'
+#!/bin/bash
+VPN_SUBNET="172.16.0.0/12"
+DOCKER_SUBNET="172.30.0.0/24"
+
+case "$PLUTO_VERB" in
+  up-client)
+    # 1. Enrutar tráfico del contenedor hacia la tabla 220 de strongSwan
+    ip rule del from "$DOCKER_SUBNET" to "$VPN_SUBNET" lookup 220 2>/dev/null || true
+    ip rule add from "$DOCKER_SUBNET" to "$VPN_SUBNET" lookup 220 priority 100
+
+    # 2. Enmascarar IP del contenedor con la IP virtual de la VPN (Posición 1)
+    iptables -t nat -D POSTROUTING -s "$DOCKER_SUBNET" -d "$VPN_SUBNET" -j SNAT --to-source "$PLUTO_MY_SOURCEIP" 2>/dev/null || true
+    iptables -t nat -I POSTROUTING 1 -s "$DOCKER_SUBNET" -d "$VPN_SUBNET" -j SNAT --to-source "$PLUTO_MY_SOURCEIP"
+
+    # 3. Permitir el paso de paquetes (FORWARD)
+    iptables -C FORWARD -s "$DOCKER_SUBNET" -d "$VPN_SUBNET" -j ACCEPT 2>/dev/null || \
+    iptables -I FORWARD 1 -s "$DOCKER_SUBNET" -d "$VPN_SUBNET" -j ACCEPT
+
+    iptables -C FORWARD -d "$DOCKER_SUBNET" -s "$VPN_SUBNET" -m state --state RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || \
+    iptables -I FORWARD 1 -d "$DOCKER_SUBNET" -s "$VPN_SUBNET" -m state --state RELATED,ESTABLISHED -j ACCEPT
+
+    # 4. Ajustar MSS para evitar bloqueos en conexiones HTTPS
+    iptables -t mangle -C FORWARD -p tcp --tcp-flags SYN,RST SYN -d "$VPN_SUBNET" -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || \
+    iptables -t mangle -I FORWARD 1 -p tcp --tcp-flags SYN,RST SYN -d "$VPN_SUBNET" -j TCPMSS --clamp-mss-to-pmtu
+    ;;
+
+  down-client)
+    # Limpiar reglas al desconectar la VPN
+    ip rule del from "$DOCKER_SUBNET" to "$VPN_SUBNET" lookup 220 2>/dev/null || true
+    iptables -t nat -D POSTROUTING -s "$DOCKER_SUBNET" -d "$VPN_SUBNET" -j SNAT --to-source "$PLUTO_MY_SOURCEIP" 2>/dev/null || true
+    iptables -D FORWARD -s "$DOCKER_SUBNET" -d "$VPN_SUBNET" -j ACCEPT 2>/dev/null || true
+    iptables -D FORWARD -d "$DOCKER_SUBNET" -s "$VPN_SUBNET" -m state --state RELATED,ESTABLISHED -j ACCEPT 2>/dev/null || true
+    iptables -t mangle -D FORWARD -p tcp --tcp-flags SYN,RST SYN -d "$VPN_SUBNET" -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || true
+    ;;
+esac
+EOF
+
+if [ ! -f "$SNAT_SCRIPT" ] || ! cmp -s "$tmp/docker-snat.sh" "$SNAT_SCRIPT" || [ ! -x "$SNAT_SCRIPT" ]; then
+    run_root install -d -m 0755 /etc/strongswan.d
+    run_root install -m 0755 -o root -g root "$tmp/docker-snat.sh" "$SNAT_SCRIPT"
+    printf 'Script updown instalado en %s.\n' "$SNAT_SCRIPT"
+fi
+{{- end -}}

@@ -21,7 +21,7 @@ Corre solo en `is_apt_based` y solo cuando cambia su contenido renderizado.
 Lista actual:
 
 ```text
-bat  build-essential  curl  fd-find  fzf  git  git-lfs  libfuse2
+bat  build-essential  curl  fd-find  fzf  git  git-lfs  libfuse2t64 (o libfuse2)
 openssh-server  ripgrep  shellcheck  units  zsh
 ```
 
@@ -151,6 +151,17 @@ Configura el repositorio APT oficial de Microsoft con una clave dedicada en `Sig
   reciba actualizaciones de APT, incluso si ya está instalado.
 
 Detalle completo en [Visual Studio Code](features/vscode.md).
+
+### VPN Hospital de Huaycán — `run_onchange_before_22_install_vpn_huaycan.sh.tmpl` y `run_after_88_configure_vpn_huaycan.sh.tmpl`
+
+Instala `strongswan`, `strongswan-swanctl` e `iptables`, habilita `strongswan-starter.service`,
+despliega `/etc/strongswan.d/docker-snat.sh` y genera `/etc/swanctl/conf.d/forticlient_vpn.conf`
+(`0600`) leyendo el ítem `VPN Hospital Huaycan` desde Bitwarden vía `rbw`.
+
+- Solo Linux basado en `apt`, no efímero y perfil **`personal`** (se omite en `work`).
+- Si `rbw` está bloqueado o el ítem aún no existe, avisa y sale con 0 sin romper `chezmoi apply`.
+
+Detalle completo en [VPN Hospital de Huaycán](features/vpn-huaycan.md).
 
 ### Tema de iconos — `run_after_40_install-tela-circle.sh.tmpl`
 

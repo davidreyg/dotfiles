@@ -48,6 +48,7 @@ La documentación es **modular**: cada funcionalidad tiene su propia página en
 | [QEMU/KVM](features/qemu-kvm.md) | Estable | Virtualización x86_64 con QEMU, libvirt y Virtual Machine Manager. |
 | [Mint-Dock](features/cinnamon-mint-dock.md) | Experimental | Extensión dock nativa para Cinnamon compatible con Wayland/X11, con inicio automático, paneles arriba y `Ctrl+Alt+W`. |
 | [Visual Studio Code](features/vscode.md) | Estable | Editor instalado y actualizado desde el repositorio APT oficial de Microsoft. |
+| [VPN Hospital de Huaycán](features/vpn-huaycan.md) | Estable | strongSwan/`swanctl`, `docker-snat.sh` y credenciales desde `rbw` (solo `personal`). |
 
 ## Cómo se publica
 

@@ -47,3 +47,13 @@ fi
 
 autoload -Uz _zinit
 (( ${+_comps} )) && _comps[zinit]=_zinit
+{{- if and (eq .chezmoi.os "linux") .personal }}
+
+# VPN Hospital de Huaycán (strongSwan / swanctl)
+alias vpn-huaycan-up='sudo swanctl --initiate --ike fortivpn --child net'
+alias vpn-huaycan-down='sudo swanctl --terminate --ike fortivpn'
+alias vpn-huaycan-status='sudo swanctl --list-sas'
+alias vpn-up='vpn-huaycan-up'
+alias vpn-down='vpn-huaycan-down'
+alias vpn-status='vpn-huaycan-status'
+{{- end }}
