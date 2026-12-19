@@ -66,7 +66,7 @@ chezmoi apply
 ## Uso diario
 
 ```bash
-vpn-up      # equivalente a: sudo swanctl --initiate --ike fortivpn --child net
+vpn-up      # equivalente a: sudo swanctl --load-all && sudo swanctl --initiate --ike fortivpn --child net
 vpn-status  # equivalente a: sudo swanctl --list-sas
 vpn-down    # equivalente a: sudo swanctl --terminate --ike fortivpn
 ```
