@@ -56,6 +56,7 @@ La documentación es **modular**: cada funcionalidad tiene su propia página en
 | [JetBrains Toolbox](features/jetbrains-toolbox.md) | Estable | Gestor oficial de IDEs de JetBrains instalado en `~/.local/share/JetBrains/Toolbox/` con acceso `.desktop` (sin autostart forzado). |
 | [Google Antigravity](features/antigravity.md) | Estable | Instalado y actualizado desde el repositorio APT oficial (`antigravity-app`) en escritorios basados en APT. |
 | [Steam](features/steam.md) | Estable | Cliente de juegos instalado vía APT (`steam-installer` + multiarch `i386`) en escritorios Ubuntu-like `amd64`. |
+| [mkcert](features/mkcert.md) | Estable | Paquetes APT `mkcert` y `libnss3-tools` para generar certificados TLS locales en desarrollo (`mkcert -install` manual). |
 
 ## Cómo se publica
 

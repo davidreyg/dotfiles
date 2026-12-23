@@ -22,7 +22,7 @@ Lista actual:
 
 ```text
 bat  build-essential  curl  fd-find  fzf  git  git-lfs  libfuse2t64 (o libfuse2)
-openssh-server  ripgrep  shellcheck  units  zsh
+libnss3-tools  mkcert  openssh-server  ripgrep  shellcheck  units  zsh
 ```
 
 Condicionales:
