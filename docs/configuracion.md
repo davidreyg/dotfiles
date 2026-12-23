@@ -31,10 +31,10 @@ El template está dividido en nueve secciones comentadas:
 | `machine_type` | string | `personal`, `work`, `ephemeral` | Deriva `personal` y `work`; diagnóstico |
 | `personal` | bool | `machine_type == "personal"` | VPN Hospital de Huaycán (`before_22`, `after_88`) y aliases `vpn-*` en `~/.zshrc` |
 | `work` | bool | `machine_type == "work"` | Reservado para configuración exclusiva laboral (omite la VPN personal) |
-| `is_headless` | bool | detectado / forzado | `xclip`, `flatpak`, `virt-manager`, fuentes, Ulauncher, Remmina, NormCap, Stremio, JetBrains Toolbox, Google Antigravity (`update-antigravity`), limpieza Plank, VS Code, Brave, temas/cursores, extensiones Cinnamon, fnkeys |
+| `is_headless` | bool | detectado / forzado | `xclip`, `flatpak`, `virt-manager`, fuentes, Ulauncher, Remmina, NormCap, Stremio, Steam, JetBrains Toolbox, Google Antigravity (`antigravity-app`), limpieza Plank, VS Code, Brave, temas/cursores, extensiones Cinnamon, fnkeys |
 | `ephemeral` | bool | detectado | Externals, Docker, QEMU/KVM, VPN, `setup-lan-bridge`, `mise/config.toml`, scripts de GUI, `chsh` |
-| `is_ubuntu_like` | bool | Ubuntu y derivadas | Externals CLI (`age`, `rbw`, `eza`, `mise`, `zinit`), `mise/config.toml`, `btop`, `flatpak`, Remmina, NormCap, Stremio, VS Code, JetBrains Toolbox |
-| `is_apt_based` | bool | Ubuntu + Debian + Raspbian | Paquetes `apt`, Docker, QEMU/KVM, Ulauncher, limpieza Plank, Brave, VPN Huaycán |
+| `is_ubuntu_like` | bool | Ubuntu y derivadas | Externals CLI (`age`, `rbw`, `eza`, `mise`, `zinit`), `mise/config.toml`, `btop`, `flatpak`, Remmina, NormCap, Stremio, Steam (`amd64`), VS Code, JetBrains Toolbox |
+| `is_apt_based` | bool | Ubuntu + Debian + Raspbian | Paquetes `apt`, Docker, QEMU/KVM, Ulauncher, limpieza Plank, Brave, Google Antigravity, VPN Huaycán |
 | `osid` | string | `linux-linuxmint`, `darwin`, … | Diagnóstico y gating |
 | `hostname` | string | hostname efectivo | Diagnóstico |
 | `email` | string | correo | `[data]` (el `.gitconfig` lo tiene fijo) |
@@ -59,9 +59,8 @@ elegido (`personal`, `work`, `ephemeral`) y si tiene entorno gráfico (`is_headl
 | Docker Engine + Compose | Sí | Sí | Sí | No |
 | QEMU/KVM + libvirt (`virsh`, `virt-install`) | Sí + `virt-manager` | Sí + `virt-manager` | Sí (sin `virt-manager`) | No |
 | **VPN Hospital de Huaycán** (strongSwan + config desde `rbw` + aliases `vpn-*`) | **Sí** | **No** | **Sí en `personal`** / No en `work` | No |
-| Apps GUI APT (Ulauncher, Brave, VS Code, limpieza Plank) | Sí | Sí | No | No |
+| Apps GUI APT (Ulauncher, Brave, VS Code, Google Antigravity, Steam, limpieza Plank) | Sí | Sí | No | No |
 | Apps GUI Flatpak (Remmina + autostart, NormCap, Stremio) | Sí | Sí | No | No |
-| Google Antigravity App (`.tar.gz` oficial + `.desktop` + `update-antigravity`) | Sí | Sí | No | No |
 | JetBrains Toolbox (`.tar.gz` oficial en `~/.local/share/JetBrains/Toolbox` + `.desktop`) | Sí | Sí | No | No |
 | Fuentes MesloLGS NF + config GNOME Terminal | Sí | Sí | No | No |
 | Temas y cursores (Tela Circle, Agata GTK, Claude Cursors) | Sí | Sí | No | No |
@@ -77,7 +76,7 @@ Además del perfil y del modo headless, la plataforma filtra qué bloques corren
 
 | Plataforma | Diferencias respecto a Ubuntu / Linux Mint |
 | --- | --- |
-| **Debian / Raspbian** (`is_apt_based`, no `is_ubuntu_like`) | Instala paquetes APT base, Docker, QEMU/KVM (solo `amd64`), VPN (en `personal`), Ulauncher, Brave, Starship y temas/fuentes si hay GUI. **Omite** externals CLI (`age`, `rbw`, `eza`, `mise`, `zinit`), `mise/config.toml`, `btop`, `flatpak`, Remmina, NormCap, VS Code y Stremio. |
+| **Debian / Raspbian** (`is_apt_based`, no `is_ubuntu_like`) | Instala paquetes APT base, Docker, QEMU/KVM (solo `amd64`), VPN (en `personal`), Ulauncher, Brave, Starship y temas/fuentes si hay GUI. **Omite** externals CLI (`age`, `rbw`, `eza`, `mise`, `zinit`), `mise/config.toml`, `btop`, `flatpak`, Remmina, NormCap, VS Code, Stremio y Steam. |
 | **Otros Linux** (Arch, Fedora, …) | Aplica archivos base, `setup-lan-bridge`, Starship, `chsh` y, si hay GUI, fuentes, temas/cursores, extensiones Cinnamon (si existe) y fix de teclado Apple. **Omite** scripts de APT, Flatpak y externals CLI. |
 | **macOS** (`darwin`) | Aplica solo archivos base (`~/.zshrc`, `~/.gitconfig`, Starship, Zsh plugins, `rbw/config.json`) y fuentes MesloLGS NF en `~/Library/Fonts` (si no es headless/efímero). No ejecuta ningún script de `.chezmoiscripts/linux/`. |
 | **Windows nativo** | Se marca automáticamente como `ephemeral = true` (solo archivos base). Usa WSL para el soporte completo en headless. |

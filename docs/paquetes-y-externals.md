@@ -171,6 +171,16 @@ Instala `com.stremio.Stremio` desde Flathub en ámbito de usuario.
 
 Detalle completo en [Stremio](features/stremio.md).
 
+### Steam — `run_onchange_before_25_install_steam.sh.tmpl`
+
+Habilita la arquitectura multiarch `i386` (si falta) e instala `steam-installer` desde `multiverse`
+mediante APT.
+
+- Solo Linux Ubuntu-like `amd64`, no headless y no efímero (perfiles `personal` y `work`).
+- Si `steam-installer` o `steam-launcher` ya están instalados, sale sin invocar `sudo`.
+
+Detalle completo en [Steam](features/steam.md).
+
 ### VPN Hospital de Huaycán — `run_onchange_before_22_install_vpn_huaycan.sh.tmpl` y `run_after_88_configure_vpn_huaycan.sh.tmpl`
 
 Instala `strongswan`, `strongswan-swanctl` e `iptables`, habilita `strongswan-starter.service`,

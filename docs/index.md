@@ -54,7 +54,8 @@ La documentación es **modular**: cada funcionalidad tiene su propia página en
 | [Stremio](features/stremio.md) | Estable | Aplicación de streaming instalada por usuario desde Flathub. |
 | [GitHub y GitLab CLI (gh / glab)](features/git-clis.md) | Estable | Clientes CLI oficiales `gh` y `glab` gestionados con `mise` + autocompletados de Zsh. |
 | [JetBrains Toolbox](features/jetbrains-toolbox.md) | Estable | Gestor oficial de IDEs de JetBrains instalado en `~/.local/share/JetBrains/Toolbox/` con acceso `.desktop` (sin autostart forzado). |
-| [Google Antigravity](features/antigravity.md) | Estable | Instalación oficial Linux (`.tar.gz`), lanzador `.desktop` y comando `update-antigravity` con reemplazo atómico. |
+| [Google Antigravity](features/antigravity.md) | Estable | Instalado y actualizado desde el repositorio APT oficial (`antigravity-app`) en escritorios basados en APT. |
+| [Steam](features/steam.md) | Estable | Cliente de juegos instalado vía APT (`steam-installer` + multiarch `i386`) en escritorios Ubuntu-like `amd64`. |
 
 ## Cómo se publica
 

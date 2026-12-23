@@ -1,0 +1,44 @@
+{{- if and (eq .chezmoi.os "linux") .is_ubuntu_like (eq .chezmoi.arch "amd64") (not .is_headless) (not .ephemeral) -}}
+#!/usr/bin/env bash
+
+set -eufo pipefail
+
+# Steam via Ubuntu/Mint multiverse (`steam-installer`) on x86_64 desktop Linux.
+# Requires i386 multiarch for Steam's 32-bit runtime libraries.
+
+is_pkg_installed() {
+    local pkg="$1"
+    dpkg-query -W -f='${Status}\n' "$pkg" 2>/dev/null | grep -qx 'install ok installed'
+}
+
+if is_pkg_installed steam-installer; then
+    printf 'Steam (steam-installer) ya está instalado.\n'
+    exit 0
+fi
+
+# Respect an existing installation from Valve's official .deb (`steam-launcher`),
+# which conflicts with `steam-installer`.
+if is_pkg_installed steam-launcher; then
+    printf 'Steam (steam-launcher) ya está instalado; se omite steam-installer.\n'
+    exit 0
+fi
+
+run_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    elif [ -n "${SUDO_ASKPASS:-}" ]; then
+        sudo -A "$@"
+    else
+        sudo "$@"
+    fi
+}
+
+if ! dpkg --print-foreign-architectures | grep -qxF 'i386'; then
+    run_root dpkg --add-architecture i386
+fi
+
+run_root apt-get update
+run_root env DEBIAN_FRONTEND=noninteractive apt-get install -y steam-installer
+
+printf 'Steam instalado. El primer arranque descargará el cliente en ~/.local/share/Steam.\n'
+{{- end -}}

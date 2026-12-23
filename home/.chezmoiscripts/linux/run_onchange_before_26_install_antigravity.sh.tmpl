@@ -1,0 +1,67 @@
+{{- if and (eq .chezmoi.os "linux") (not .ephemeral) (not .is_headless) .is_apt_based -}}
+#!/usr/bin/env bash
+
+set -eufo pipefail
+
+KEY_URL="https://us-central1-apt.pkg.dev/doc/repo-signing-key.gpg"
+KEYRING="/etc/apt/keyrings/antigravity-repo-key.gpg"
+SOURCE_FILE="/etc/apt/sources.list.d/antigravity-app.list"
+REPO_LINE="deb [signed-by=$KEYRING] https://us-central1-apt.pkg.dev/projects/antigravity-auto-updater-dev/ antigravity-app-debian main"
+
+for tool in curl gpg; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        printf 'Falta %s; no se puede instalar Google Antigravity.\n' "$tool" >&2
+        exit 1
+    fi
+done
+
+run_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    elif [ -n "${SUDO_ASKPASS:-}" ]; then
+        sudo -A "$@"
+    else
+        sudo "$@"
+    fi
+}
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+curl -fsSL "$KEY_URL" -o "$tmp/repo-signing-key.gpg"
+gpg --batch --yes --dearmor --output "$tmp/antigravity-repo-key.gpg" "$tmp/repo-signing-key.gpg"
+printf '%s\n' "$REPO_LINE" > "$tmp/antigravity-app.list"
+
+run_root install -d -m 0755 /etc/apt/keyrings
+run_root install -m 0644 "$tmp/antigravity-repo-key.gpg" "$KEYRING"
+run_root install -m 0644 "$tmp/antigravity-app.list" "$SOURCE_FILE"
+run_root apt-get update
+run_root apt-get install -y antigravity-app
+
+# Limpiar instalación previa basada en .tar.gz / update-antigravity sin tocar datos de usuario
+DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+LEGACY_INSTALL_DIR="$HOME/.local/opt/antigravity"
+LEGACY_WRAPPER="$HOME/.local/bin/antigravity"
+LEGACY_UPDATER="$HOME/.local/bin/update-antigravity"
+LEGACY_DESKTOP="$DATA_HOME/applications/antigravity.desktop"
+LEGACY_ICON="$DATA_HOME/icons/hicolor/256x256/apps/antigravity.png"
+
+removed_legacy=0
+if [ -e "$LEGACY_INSTALL_DIR" ]; then
+    rm -rf "$LEGACY_INSTALL_DIR"
+    removed_legacy=1
+fi
+for legacy_file in "$LEGACY_WRAPPER" "$LEGACY_UPDATER" "$LEGACY_DESKTOP" "$LEGACY_ICON"; do
+    if [ -e "$legacy_file" ] || [ -L "$legacy_file" ]; then
+        rm -f "$legacy_file"
+        removed_legacy=1
+    fi
+done
+
+if [ "$removed_legacy" -eq 1 ]; then
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database "$DATA_HOME/applications" >/dev/null 2>&1 || true
+    fi
+    printf 'Instalación previa de Google Antigravity (.tar.gz) eliminada; tus datos (~/.gemini/antigravity y ~/.config/Antigravity) se conservaron.\n'
+fi
+{{- end -}}
