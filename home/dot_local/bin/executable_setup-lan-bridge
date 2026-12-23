@@ -199,7 +199,8 @@ configure_libvirt_net() {
 
     local tmp xml_file
     tmp=$(mktemp -d)
-    trap 'rm -rf "$tmp"' RETURN
+    # Clear the RETURN trap so it does not fire again when the caller returns.
+    trap 'rm -rf "${tmp:-}"; trap - RETURN' RETURN
     xml_file="$tmp/${LIBVIRT_NET}.xml"
 
     cat > "$xml_file" <<EOF
