@@ -13,8 +13,8 @@ render_with_liquid: false
 Instala **strongSwan** (`swanctl`), despliega el script `updown` `/etc/strongswan.d/docker-snat.sh`
 (que crea la interfaz XFRM dedicada `xfrm-huaycan` con `if_id 42`, configura **Split-DNS** en
 `systemd-resolved` para `~hospitalhuaycan.gob.pe` hacia `172.16.1.14` y `172.16.1.4` sin depender de
-Pi-hole, y aplica SNAT para que los contenedores Docker en `172.30.0.0/24` accedan a la subred de la
-VPN) y genera `/etc/swanctl/conf.d/forticlient_vpn.conf` con permisos `0600` leyendo las credenciales
+Pi-hole, y aplica SNAT para que los contenedores Docker en la red dedicada `vpn-huaycan`
+(`10.202.0.0/24`) accedan a la subred de la VPN (`172.16.0.0/23`)) y genera `/etc/swanctl/conf.d/forticlient_vpn.conf` con permisos `0600` leyendo las credenciales
 desde Bitwarden mediante [`rbw`](rbw.md), sin almacenar secretos en el repositorio.
 
 Además añade alias en Zsh para levantar, cerrar y consultar la conexión.
@@ -29,7 +29,7 @@ Además añade alias en Zsh para levantar, cerrar y consultar la conexión.
 
 | Archivo | Rol |
 | --- | --- |
-| `home/.chezmoiscripts/linux/run_onchange_before_22_install_vpn_huaycan.sh.tmpl` | Instala `strongswan`, `strongswan-swanctl` e `iptables`, habilita `strongswan-starter.service` y despliega `/etc/strongswan.d/docker-snat.sh` (interfaz `xfrm-huaycan`, Split-DNS con `resolvectl` y SNAT Docker). |
+| `home/.chezmoiscripts/linux/run_onchange_before_22_install_vpn_huaycan.sh.tmpl` | Instala `strongswan`, `strongswan-swanctl` e `iptables`, habilita `strongswan-starter.service`, despliega `/etc/strongswan.d/docker-snat.sh` (interfaz `xfrm-huaycan`, Split-DNS con `resolvectl` y SNAT Docker para `10.202.0.0/24` → `172.16.0.0/23`) y crea la red Docker `vpn-huaycan` (`10.202.0.0/24`) si Docker está activo. |
 | `home/.chezmoiscripts/linux/run_after_88_configure_vpn_huaycan.sh.tmpl` | Lee el ítem `VPN Hospital Huaycan` de `rbw`, genera `/etc/swanctl/conf.d/forticlient_vpn.conf` (`0600`, con `if_id_in`/`if_id_out = 42`) y ejecuta `swanctl --load-all`. |
 | `home/dot_zshrc.tmpl` | Define los alias `vpn-huaycan-up`/`down`/`status` y `vpn-up`/`down`/`status` en máquinas personales Linux. |
 
@@ -76,6 +76,54 @@ vpn-down    # equivalente a: sudo swanctl --terminate --ike fortivpn
 También están disponibles las variantes explícitas `vpn-huaycan-up`, `vpn-huaycan-down` y
 `vpn-huaycan-status`.
 
+## Conectar contenedores Docker a la VPN
+
+`run_onchange_before_22_install_vpn_huaycan.sh.tmpl` crea la red persistente **`vpn-huaycan`**
+(`10.202.0.0/24`) si Docker está activo. Solo los contenedores conectados a esta red reciben el
+enrutamiento hacia `172.16.0.0/23` y el `SNAT` hacia la IP virtual de la VPN cuando el túnel está
+arriba.
+
+### Con Docker Compose
+
+Declara la red como `external: true` y asígnala únicamente a los servicios que necesiten alcanzar
+la red del hospital (si el servicio también habla con otros contenedores locales como una base de
+datos, mantén su red `default`):
+
+```yaml
+services:
+  app:
+    image: mi-app:latest
+    networks:
+      - default
+      - vpn-huaycan
+
+networks:
+  vpn-huaycan:
+    external: true
+```
+
+### Con `docker run`
+
+```bash
+docker run --rm -it --network vpn-huaycan curlimages/curl http://172.16.0.X
+```
+
+### Conectar o desconectar un contenedor existente
+
+```bash
+docker network connect vpn-huaycan <contenedor>
+docker network disconnect vpn-huaycan <contenedor>
+```
+
+### Comportamiento con la VPN apagada
+
+- La red `vpn-huaycan` sigue existiendo aunque hagas `vpn-down`, por lo que `docker compose up`
+  **no falla**.
+- Mientras la VPN está caída, los contenedores simplemente pierden acceso a `172.16.0.0/23` sin
+  afectar su comunicación en otras redes Docker.
+- Al volver a ejecutar `vpn-up`, el acceso se restablece automáticamente sin reiniciar los
+  contenedores.
+
 ## Verificación
 
 ```bash
@@ -84,6 +132,8 @@ sudo swanctl --list-conns
 # Con la VPN levantada (vpn-up):
 ip link show xfrm-huaycan
 resolvectl status xfrm-huaycan
+# Red Docker dedicada para la VPN:
+docker network inspect vpn-huaycan --format '{{range .IPAM.Config}}{{.Subnet}}{{end}}'
 ```
 
 Resultado esperado:
@@ -92,6 +142,7 @@ Resultado esperado:
 - `/etc/strongswan.d/docker-snat.sh` con permisos `755 root:root`.
 - `swanctl --list-conns` muestra la conexión `fortivpn` con el hijo `net`.
 - Al hacer `vpn-up`, existe la interfaz `xfrm-huaycan` y `resolvectl status xfrm-huaycan` muestra `~hospitalhuaycan.gob.pe`, `DefaultRoute: no` y los DNS `172.16.1.14` / `172.16.1.4`.
+- `docker network inspect vpn-huaycan` devuelve `10.202.0.0/24`.
 
 ## Desactivar o eliminar
 
@@ -107,7 +158,7 @@ Resultado esperado:
 | --- | --- | --- |
 | `rbw está bloqueado` al hacer `chezmoi apply` | Sesión nueva sin desbloquear Bitwarden | Ejecuta `rbw unlock && chezmoi apply`. El `apply` no falla por este motivo. |
 | `No se encontró el ítem "VPN Hospital Huaycan"` | Falta crear el ítem o sincronizar `rbw` | Créalo en Bitwarden con ese nombre exacto y ejecuta `rbw sync && chezmoi apply`. |
-| Los contenedores Docker no llegan a la VPN | La red Docker no está en `172.30.0.0/24` | Asegúrate de que la red del contenedor use la subred `172.30.0.0/24` o ajusta `DOCKER_SUBNET` en el script. |
+| Los contenedores Docker no llegan a la VPN | El contenedor no está conectado a la red `vpn-huaycan` (`10.202.0.0/24`) | Conéctalo a la red externa `vpn-huaycan` (`docker network connect vpn-huaycan <contenedor>` o declárala como `external: true` en `docker-compose.yml`). |
 
 ## Notas de diseño
 

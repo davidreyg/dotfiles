@@ -112,20 +112,33 @@ newgrp docker
 | --- | --- |
 | `/etc/apt/keyrings/docker.asc` | Clave GPG del repositorio |
 | `/etc/apt/sources.list.d/docker.list` | Repositorio `stable` |
-| `/etc/docker/daemon.json` | Configuración del daemon (**no gestionada** por chezmoi) |
+| `/etc/docker/daemon.json` | Configuración del daemon (**gestionada** por `run_onchange_before_12_install_docker.sh.tmpl`) |
 | `/var/lib/docker` | Imágenes, contenedores y volúmenes |
 
-`daemon.json` se deja sin gestionar a propósito: proxies, registries o límites de logs cambian según
-la red de cada máquina. Si lo necesitas:
+El script escribe `/etc/docker/daemon.json` de forma idempotente (solo escribe y reinicia Docker si el contenido cambió):
 
 ```json
 {
+  "bip": "10.200.0.1/24",
+  "default-address-pools": [
+    {
+      "base": "10.201.0.0/16",
+      "size": 24
+    }
+  ],
   "log-driver": "json-file",
-  "log-opts": { "max-size": "10m", "max-file": "3" }
+  "log-opts": {
+    "max-size": "10m",
+    "max-file": "3"
+  },
+  "live-restore": true
 }
 ```
 
-Después: `sudo systemctl restart docker`.
+- `bip` asigna `10.200.0.0/24` a `docker0` (fuera de `172.16.0.0/12` y `192.168.x.x`).
+- `default-address-pools` reparte 256 redes `/24` (`10.201.0.0/24`–`10.201.255.0/24`) para Compose y `docker network create`.
+- `log-opts` limita cada archivo de log a 10 MB con 3 rotaciones.
+- `live-restore: true` mantiene los contenedores corriendo al reiniciar o actualizar el daemon.
 
 ## Desactivar o eliminar
 
@@ -174,7 +187,7 @@ Después: `sudo systemctl restart docker`.
   [rootless mode](https://docs.docker.com/engine/security/rootless/), pendiente en el
   [roadmap](../roadmap.md).
 - **Sin gate de headless**: a diferencia de Ulauncher o las fuentes, Docker no necesita GUI.
-- **No se gestiona `daemon.json`** para no imponer una configuración de red global.
+- **`daemon.json` gestionado** con subredes `10.200.0.0/24` (`bip`) y `10.201.0.0/16` en bloques `/24` (`default-address-pools`) para evitar solapamientos con VPNs (`172.16.0.0/12`) y la LAN (`192.168.0.0/24`), además de rotación de logs y `live-restore: true`.
 
 ## Referencias
 

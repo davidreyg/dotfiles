@@ -52,8 +52,8 @@ trap 'rm -rf "$tmp"' EXIT
 cat > "$tmp/docker-snat.sh" <<'EOF'
 #!/bin/bash
 # shellcheck disable=SC2154
-VPN_SUBNET="172.16.0.0/12"
-DOCKER_SUBNET="172.30.0.0/24"
+VPN_SUBNET="172.16.0.0/23"
+DOCKER_SUBNET="10.202.0.0/24"
 VPN_IFACE="xfrm-huaycan"
 VPN_IF_ID="42"
 VPN_DNS_DOMAIN="~hospitalhuaycan.gob.pe"
@@ -130,5 +130,15 @@ if [ ! -f "$SNAT_SCRIPT" ] || ! cmp -s "$tmp/docker-snat.sh" "$SNAT_SCRIPT" || [
     run_root install -d -m 0755 /etc/strongswan.d
     run_root install -m 0755 -o root -g root "$tmp/docker-snat.sh" "$SNAT_SCRIPT"
     printf 'Script updown instalado en %s.\n' "$SNAT_SCRIPT"
+fi
+
+# Create a dedicated Docker network for containers that need access to the VPN.
+DOCKER_VPN_NET="vpn-huaycan"
+DOCKER_VPN_SUBNET="10.202.0.0/24"
+if command -v docker >/dev/null 2>&1 && run_root docker info >/dev/null 2>&1; then
+    if ! run_root docker network inspect "$DOCKER_VPN_NET" >/dev/null 2>&1; then
+        run_root docker network create --subnet "$DOCKER_VPN_SUBNET" "$DOCKER_VPN_NET" >/dev/null
+        printf 'Red Docker "%s" (%s) creada para acceso a la VPN.\n' "$DOCKER_VPN_NET" "$DOCKER_VPN_SUBNET"
+    fi
 fi
 {{- end -}}
