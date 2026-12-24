@@ -3,6 +3,10 @@
 {{- end }}
 {{- if or .ephemeral (not .is_ubuntu_like) }}
 .config/mise/config.toml
+.config/zellij/config.kdl
+{{- end }}
+{{- if or (ne .chezmoi.os "linux") .ephemeral (not .is_ubuntu_like) (not .personal) }}
+.config/zellij/layouts/homelab-sgd.kdl
 {{- end }}
 {{- if or (ne .chezmoi.os "linux") .ephemeral .is_headless (not .is_ubuntu_like) }}
 .config/autostart/remmina-applet.desktop

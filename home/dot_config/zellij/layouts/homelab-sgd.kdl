@@ -1,0 +1,31 @@
+// Zellij layout for SGD + dockurr/windows (~/.config/zellij/layouts/homelab-sgd.kdl).
+// Managed by chezmoi.
+// Usage: zellij --new-session-with-layout homelab-sgd --session sgd-work (or run `sgd-up`).
+
+layout {
+    default_tab_template {
+        pane size=1 borderless=true {
+            plugin location="zellij:tab-bar"
+        }
+        children
+        pane size=2 borderless=true {
+            plugin location="zellij:status-bar"
+        }
+    }
+
+    tab name="sgd" focus=true {
+        pane split_direction="vertical" {
+            pane split_direction="horizontal" size="65%" {
+                pane name="sgd-compose" cwd="~/apps/sgd" {
+                    command "sh"
+                    args "-c" "cd \"$HOME/apps/sgd\" && docker compose up -d && docker compose logs -f --tail=100; exec \"${SHELL:-zsh}\""
+                }
+                pane name="dockurr-windows" cwd="~/containers/windows" {
+                    command "sh"
+                    args "-c" "cd \"$HOME/containers/windows\" && docker compose up -d && docker compose logs -f --tail=100; exec \"${SHELL:-zsh}\""
+                }
+            }
+            pane name="shell" size="35%" cwd="~/apps/sgd" focus=true
+        }
+    }
+}

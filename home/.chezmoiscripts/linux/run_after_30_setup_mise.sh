@@ -26,3 +26,7 @@ fi
 if [ ! -f "$COMP_DIR/_glab" ] && "$MISE_BIN" which glab >/dev/null 2>&1; then
     "$MISE_BIN" x -- glab completion -s zsh > "$COMP_DIR/_glab"
 fi
+
+if [ ! -f "$COMP_DIR/_zellij" ] && "$MISE_BIN" which zellij >/dev/null 2>&1; then
+    "$MISE_BIN" x -- zellij setup --generate-completion zsh > "$COMP_DIR/_zellij"
+fi

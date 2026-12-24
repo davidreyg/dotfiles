@@ -56,4 +56,16 @@ alias vpn-huaycan-status='sudo swanctl --list-sas'
 alias vpn-up='vpn-huaycan-up'
 alias vpn-down='vpn-huaycan-down'
 alias vpn-status='vpn-huaycan-status'
+{{- if and .is_ubuntu_like (not .ephemeral) }}
+
+# Zellij session launcher for SGD + dockurr/windows
+sgd-up() {
+    local session="sgd-work"
+    if zellij list-sessions --short 2>/dev/null | grep -qx "$session"; then
+        zellij attach "$session"
+    else
+        zellij --new-session-with-layout homelab-sgd --session "$session"
+    fi
+}
+{{- end }}
 {{- end }}

@@ -53,7 +53,7 @@ Guía detallada: [docs/secretos-y-ssh.md](docs/secretos-y-ssh.md).
 - **Starship** con fuentes MesloLGS NF (solo en máquinas con GUI).
 - **mise** para versiones de runtimes.
 - **rbw + rbw-agent** como agente SSH.
-- **Herramientas**: bat, eza, ripgrep, fd, fzf, btop, git-lfs, gh, glab.
+- **Herramientas**: bat, eza, ripgrep, fd, fzf, btop, git-lfs, gh, glab, zellij.
 - **Docker Engine + Compose**: `docker-ce` y el plugin `docker compose` desde el repositorio oficial
   (solo Linux con `apt`).
 - **QEMU/KVM + libvirt**: virtualización x86_64 con `virt-manager` en escritorios y `virsh`/`virt-install`

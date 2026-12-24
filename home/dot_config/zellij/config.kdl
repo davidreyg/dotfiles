@@ -1,0 +1,28 @@
+// Zellij configuration managed by chezmoi (~/.config/zellij/config.kdl).
+// Reference: https://zellij.dev/documentation/configuration.html
+
+// Built-in Catppuccin Mocha theme (matches dark desktop & MesloLGS NF setup).
+theme "catppuccin-mocha"
+
+// Use default layout to keep the visual keybinding hints bar visible.
+// Switch to "compact" once you no longer need the shortcut bar.
+// default_layout "compact"
+
+// Keep Nerd Font glyphs enabled for tabs and status bars.
+simplified_ui false
+
+// Clean startup after upgrades while keeping helpful tips visible.
+show_startup_tips true
+show_release_notes false
+
+// Comfort defaults.
+mouse_mode true
+copy_on_select true
+pane_frames true
+
+ui {
+    pane_frames {
+        rounded_corners true
+        hide_session_name false
+    }
+}

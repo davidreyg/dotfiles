@@ -281,10 +281,12 @@ fi
 ### mise — `run_after_30_setup_mise.sh`
 
 No instala mise (eso lo hace el external); genera el autocompletado `_mise`, ejecuta
-`mise install --yes` cuando existe `~/.config/mise/config.toml` (instalando herramientas como `gh`
-y `glab`) y genera los autocompletados `_gh` y `_glab` en `~/.local/share/zsh/site-functions/`.
+`mise install --yes` cuando existe `~/.config/mise/config.toml` (instalando herramientas como `gh`,
+`glab` y `zellij`) y genera los autocompletados `_gh`, `_glab` y `_zellij` en
+`~/.local/share/zsh/site-functions/`.
 
-Detalle en [mise](features/mise.md) y [GitHub y GitLab CLI (gh / glab)](features/git-clis.md).
+Detalle en [mise](features/mise.md), [GitHub y GitLab CLI (gh / glab)](features/git-clis.md) y
+[Zellij](features/zellij.md).
 
 ### Fuentes del sistema y terminal — `run_after_35_configure-fonts.sh.tmpl`
 

@@ -38,6 +38,7 @@ implicados, variables y condiciones, verificación, desactivación y notas de di
 | [Google Antigravity](antigravity.md) | Estable | Instalado y actualizado desde el repositorio APT oficial (`antigravity-app`) en escritorios basados en APT. |
 | [Steam](steam.md) | Estable | Cliente de juegos instalado vía APT (`steam-installer` + multiarch `i386`) en escritorios Ubuntu-like `amd64`. |
 | [mkcert](mkcert.md) | Estable | Paquetes APT `mkcert` y `libnss3-tools` para generar certificados TLS locales en desarrollo (`mkcert -install` manual). |
+| [Zellij](zellij.md) | Estable | Multiplexor de terminal gestionado con `mise` + autocompletado de Zsh. |
 
 Para añadir una página nueva:
 
