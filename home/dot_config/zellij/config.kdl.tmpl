@@ -18,6 +18,10 @@ show_release_notes false
 // Comfort defaults.
 mouse_mode true
 copy_on_select true
+{{- if and (eq .chezmoi.os "linux") (not .is_headless) }}
+// Pick wl-copy on Wayland or xclip on X11 (GNOME Terminal drops OSC 52 silently).
+copy_command "{{ .chezmoi.homeDir }}/.config/zellij/copy-clipboard"
+{{- end }}
 pane_frames true
 
 ui {

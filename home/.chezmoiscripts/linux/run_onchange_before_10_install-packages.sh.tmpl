@@ -22,6 +22,7 @@
 {{- end -}}
 
 {{- if not .is_headless -}}
+{{-   $packages = mustAppend $packages "wl-clipboard" -}}
 {{-   $packages = mustAppend $packages "xclip" -}}
 {{- end -}}
 

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Select Wayland (wl-copy) or X11 (xclip) clipboard backend for Zellij.
+if [ -n "${WAYLAND_DISPLAY:-}" ] && command -v wl-copy >/dev/null 2>&1; then
+    exec wl-copy
+elif [ -n "${DISPLAY:-}" ] && command -v xclip >/dev/null 2>&1; then
+    exec xclip -selection clipboard
+fi
+exit 1

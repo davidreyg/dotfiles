@@ -25,7 +25,8 @@ de administrador (`sudo`).
 | Archivo | Rol |
 | --- | --- |
 | `home/dot_config/mise/config.toml` | Declara `zellij = "latest"` entre las herramientas globales de `mise`. |
-| `home/dot_config/zellij/config.kdl` | Configuración gestionada de Zellij (`catppuccin-mocha`, layout por defecto con barra de atajos, esquinas redondeadas, `mouse_mode`, `copy_on_select`). |
+| `home/dot_config/zellij/config.kdl.tmpl` | Configuración gestionada de Zellij (`catppuccin-mocha`, layout por defecto con barra de atajos, esquinas redondeadas, `mouse_mode`, `copy_on_select`, y `copy_command` hacia `copy-clipboard` en escritorios Linux). |
+| `home/dot_config/zellij/executable_copy-clipboard` | Wrapper POSIX que usa `wl-copy` en Wayland (`WAYLAND_DISPLAY`) y `xclip -selection clipboard` en X11 (`DISPLAY`), desplegado solo en escritorios Linux. |
 | `home/dot_config/zellij/layouts/homelab-sgd.kdl` | Layout KDL personal (`personal`) para levantar `~/apps/sgd` y `~/containers/windows` en paralelo más una shell interactiva. |
 | `home/.chezmoiignore` | Omite `mise/config.toml` y `zellij/config.kdl` cuando `ephemeral` es `true` o `is_ubuntu_like` es `false`; omite `layouts/homelab-sgd.kdl` fuera de Linux Ubuntu-like `personal`. |
 | `home/.chezmoiscripts/linux/run_after_30_setup_mise.sh` | Ejecuta `mise install --yes` y genera el autocompletado `_zellij` en `~/.local/share/zsh/site-functions/`. |
@@ -66,7 +67,7 @@ instalada y el archivo `_zellij` existe en `~/.local/share/zsh/site-functions/`.
 
 ## Configuración
 
-La configuración se gestiona en `home/dot_config/zellij/config.kdl` (desplegada en
+La configuración se gestiona en `home/dot_config/zellij/config.kdl.tmpl` (desplegada en
 `~/.config/zellij/config.kdl`) con:
 
 - **Tema**: `catppuccin-mocha` (integrado en Zellij).
@@ -76,8 +77,13 @@ La configuración se gestiona en `home/dot_config/zellij/config.kdl` (desplegada
   `rounded_corners true`.
 - **Comodidad**: `mouse_mode true`, `copy_on_select true`, `show_startup_tips true` y
   `show_release_notes false`.
+- **Portapapeles**: en Linux con escritorio (`not is_headless`), fija
+  `copy_command "~/.config/zellij/copy-clipboard"` (ruta absoluta renderizada por chezmoi). El
+  wrapper selecciona `wl-copy` (`wl-clipboard`) cuando `WAYLAND_DISPLAY` está definido y
+  `xclip -selection clipboard` en X11, porque GNOME Terminal descarta en silencio las secuencias
+  OSC 52. En máquinas headless/WSL se omite para mantener el comportamiento OSC 52 por defecto.
 
-Si necesitas otros ajustes en tu máquina, edita `home/dot_config/zellij/config.kdl` o ejecuta
+Si necesitas otros ajustes en tu máquina, edita `home/dot_config/zellij/config.kdl.tmpl` o ejecuta
 `chezmoi edit ~/.config/zellij/config.kdl`.
 
 ### Layout `homelab-sgd` (solo perfil `personal`)
@@ -113,6 +119,7 @@ chezmoi apply
 | --- | --- | --- |
 | El autocompletado de `zellij` no aparece en la sesión actual | `compinit` cargó antes de crear `_zellij` | Ejecuta `exec zsh` o `rm -f ~/.zcompdump* && exec zsh`. |
 | `zellij` no aparece en `PATH` en una sesión recién migrada | La shell actual aún no recargó `mise activate zsh` | Ejecuta `exec zsh` o `eval "$(~/.local/bin/mise activate zsh)"`. |
+| Al seleccionar texto dice "copiado" pero no pega nada en el escritorio | GNOME Terminal no soporta OSC 52 y lo descarta en silencio | Resuelto en `config.kdl.tmpl` + `copy-clipboard` (`wl-copy` en Wayland, `xclip -selection clipboard` en X11) en Linux con escritorio. Si usas Zellij por SSH/VM, necesitas una terminal host con soporte OSC 52. |
 
 ## Notas de diseño
 
