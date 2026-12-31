@@ -181,6 +181,18 @@ mediante APT.
 
 Detalle completo en [Steam](features/steam.md).
 
+### RustDesk — `run_onchange_before_27_install_rustdesk.sh.tmpl`
+
+Descarga e instala RustDesk (`1.5.5`) desde el paquete `.deb` oficial de GitHub Releases (`x86_64` o
+`aarch64`), incluyendo su servicio de `systemd` para acceso desatendido.
+
+- Solo Linux basado en `apt` (`amd64`/`arm64`), no headless y no efímero (perfiles `personal` y
+  `work`).
+- Comprueba la versión instalada con `dpkg-query` y `dpkg --compare-versions`: si `rustdesk` ya está
+  en `>= 1.5.5`, sale sin descargar nada ni invocar `sudo`.
+
+Detalle completo en [RustDesk](features/rustdesk.md).
+
 ### VPN Hospital de Huaycán — `run_onchange_before_22_install_vpn_huaycan.sh.tmpl` y `run_after_88_configure_vpn_huaycan.sh.tmpl`
 
 Instala `strongswan`, `strongswan-swanctl` e `iptables`, habilita `strongswan-starter.service`,

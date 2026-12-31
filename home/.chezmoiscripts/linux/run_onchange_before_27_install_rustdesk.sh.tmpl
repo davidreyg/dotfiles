@@ -1,0 +1,55 @@
+{{- if and (eq .chezmoi.os "linux") (not .ephemeral) (not .is_headless) .is_apt_based (or (eq .chezmoi.arch "amd64") (eq .chezmoi.arch "arm64")) -}}
+#!/usr/bin/env bash
+
+set -eufo pipefail
+
+VERSION="1.5.5"
+ARCH="{{ if eq .chezmoi.arch "amd64" }}x86_64{{ else }}aarch64{{ end }}"
+DEB_URL="https://github.com/rustdesk/rustdesk/releases/download/${VERSION}/rustdesk-${VERSION}-${ARCH}.deb"
+
+run_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    elif [ -n "${SUDO_ASKPASS:-}" ]; then
+        sudo -A "$@"
+    else
+        sudo "$@"
+    fi
+}
+
+is_pkg_installed() {
+    local status
+    status=$(dpkg-query -W -f='${Status}' "$1" 2>/dev/null || true)
+    [ "$status" = "install ok installed" ]
+}
+
+pkg_version() {
+    dpkg-query -W -f='${Version}' "$1" 2>/dev/null || true
+}
+
+if is_pkg_installed rustdesk; then
+    installed_version=$(pkg_version rustdesk)
+    if [ -n "$installed_version" ] && dpkg --compare-versions "$installed_version" ge "$VERSION"; then
+        printf 'RustDesk %s ya está instalado.\n' "$installed_version"
+        exit 0
+    fi
+fi
+
+if ! command -v curl >/dev/null 2>&1; then
+    printf 'Falta curl; no se puede descargar RustDesk.\n' >&2
+    exit 1
+fi
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+chmod 0755 "$tmp"
+
+deb_path="$tmp/rustdesk-${VERSION}-${ARCH}.deb"
+curl -fsSL "$DEB_URL" -o "$deb_path"
+chmod 0644 "$deb_path"
+
+run_root apt-get update
+run_root env DEBIAN_FRONTEND=noninteractive apt-get install -y "$deb_path"
+
+printf 'RustDesk %s instalado.\n' "$VERSION"
+{{- end -}}

@@ -39,6 +39,7 @@ implicados, variables y condiciones, verificación, desactivación y notas de di
 | [Steam](steam.md) | Estable | Cliente de juegos instalado vía APT (`steam-installer` + multiarch `i386`) en escritorios Ubuntu-like `amd64`. |
 | [mkcert](mkcert.md) | Estable | Paquetes APT `mkcert` y `libnss3-tools` para generar certificados TLS locales en desarrollo (`mkcert -install` manual). |
 | [Zellij](zellij.md) | Estable | Multiplexor de terminal gestionado con `mise` + autocompletado de Zsh. |
+| [RustDesk](rustdesk.md) | Estable | Cliente/servidor de escritorio remoto desde el `.deb` oficial (con servicio `systemd`) en escritorios basados en APT (`amd64`/`arm64`). |
 
 Para añadir una página nueva:
 
